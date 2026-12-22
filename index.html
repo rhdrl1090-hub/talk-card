@@ -65,6 +65,7 @@ footer{padding:1px 0 calc(40px + env(safe-area-inset-bottom,0px))}
 #tiles b{display:block;font-weight:400;font-size:20px}#tiles small{display:block;text-wrap:balance;font-size:14px;margin-top:3px}
 .stage{margin:18px auto 0;max-width:460px;min-height:min(46vh,340px);border:9px solid #fff;border-radius:28px;color:#252244;padding:18px 16px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:12px;text-align:center;box-shadow:0 14px 30px #0003}
 .stage strong{font-weight:400;font-size:clamp(32px,10vw,46px);line-height:1.3;text-wrap:balance}.stage strong.long{font-size:clamp(25px,7.4vw,34px)}
+.stage.four strong{font-size:clamp(48px,15.5vw,72px);letter-spacing:.06em;white-space:nowrap}
 .stage.huge strong{font-size:clamp(56px,19vw,88px)}
 #yBar{max-width:460px;height:12px;border-radius:6px;background:var(--deep);margin:16px auto 0;overflow:hidden}#yBar i{display:block;height:100%;background:var(--sun);transform-origin:left}#yBar.hurry i{background:#ff8a7a}
 #cWho{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:26px}#cWho button{background:var(--deep);color:#fff}#cWho b{font-weight:400;color:var(--sun);margin-left:4px}
@@ -238,6 +239,7 @@ textarea{min-height:110px;resize:vertical;display:block}
   <div class="wrap"><div id="cStage" class="stage"></div><div class="acts" id="cActs"></div><p class="hint" id="cHint" style="margin-bottom:12px"></p><div id="cWho" role="group" aria-label="맞힌 사람"></div></div>
   <div class="sheet"><div class="wrap">
     <section><h2>어떻게 할까요?</h2><div class="chips" id="cMode" role="group" aria-label="놀이 방법"></div></section>
+    <section><h2>몇 글자로 할까요?</h2><div class="chips" id="cLen" role="group" aria-label="글자 수 고르기"></div></section>
     <section id="cCatBox"><h2>주제</h2><div class="chips" id="cCat" role="group" aria-label="주제 고르기"></div></section>
     <section><h2>함께하는 사람</h2><p class="sub">이름을 적으면 맞힌 사람의 점수를 셀 수 있어요.</p><input type="text" class="ppl" aria-label="함께하는 사람 이름" placeholder="지은, 민수, 하영" autocomplete="off" style="margin-top:10px"><div class="row"><button id="cReset">점수 새로 시작</button></div></section>
   </div></div>
@@ -911,7 +913,7 @@ const WORDS={
 물건:'우산|냉장고|세탁기|청소기|휴대폰|노트북|안경|칫솔|거울|가위|베개|이불|시계|지갑|텀블러|선풍기|에어컨|리모컨|이어폰|카메라|자전거|신발|모자|드라이기|프라이팬|젓가락|풍선|양말|손전등|충전기',
 운동:'축구|농구|야구|배구|탁구|테니스|배드민턴|볼링|수영|스키|태권도|유도|씨름|줄다리기|줄넘기|훌라후프|골프|양궁|펜싱|역도|마라톤|요가|복싱|등산|낚시|스케이트|서핑|클라이밍|당구|피구',
 성경:'아담|노아|아브라함|이삭|야곱|요셉|모세|여호수아|삼손|룻|사무엘|다윗|골리앗|솔로몬|엘리야|요나|다니엘|에스더|마리아|베드로|삭개오|나사로|바울|동방박사|만나|십계명|오병이어|홍해|방주|포도나무',
-행동:'양치하기|머리 감기|라면 끓이기|아기 재우기|셀카 찍기|버스 놓치기|지하철에서 졸기|매운 음식 먹기|모기 잡기|화장하기|면도하기|운전하기|설거지하기|눈싸움하기|김장하기|주사 맞기|벌에 쫓기기|낚시로 월척 잡기|번지점프 하기|청혼하기|월급날 기뻐하기|늦잠 자고 출근하기|휴대폰 잃어버리기|찬물로 샤워하기|귀신의 집 들어가기|무거운 짐 들기|줄 서서 기다리기|택배 뜯기|외줄 타기|선물 받고 놀라기'};
+행동:'양치하기|세수하기|머리 감기|머리 빗기|잠자기|하품하기|기지개 켜기|박수 치기|전화 받기|사진 찍기|책 읽기|노래 부르기|춤추기|울기|웃기|화내기|손 씻기|물 마시기|밥 먹기|라면 먹기|커피 마시기|아이스크림 먹기|신발 신기|옷 입기|안경 쓰기|우산 쓰기|운전하기|자전거 타기|버스 타기|계단 오르기|달리기|걷기|줄넘기하기|공 차기|팔굽혀펴기|수영하기|낚시하기|요리하기|설거지하기|청소하기|빨래 널기|아기 재우기|강아지 산책시키기|선물 받기|촛불 끄기|풍선 불기|피아노 치기|기타 치기|그림 그리기|편지 쓰기|인사하기|기도하기|가위바위보 하기|눈사람 만들기|텔레비전 보기'};
 for(const k in WORDS)WORDS[k]=WORDS[k].split('|');
 const LIARCAT=['음식','동물','장소','직업','물건','운동','성경'], BODYCAT=['행동','동물','직업','운동','물건','성경'];
 // words come out of a shuffled bag, so nothing repeats until the bag is empty
@@ -1010,20 +1012,27 @@ choose('yCat',k=>{Y.cat=k;save();bodyDraw()});choose('yTime',k=>{Y.time=+k;save(
 const C=S.cho, JA='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', cho=s=>[...s].map(c=>{const n=c.charCodeAt(0)-44032;return n>=0&&n<11172?JA[Math.floor(n/588)]:c}).join('');
 const PAIRS='사과 시계 수건|과자 가족 기자|바람 보리 벼락|우산 의사 음식|점심 접시 주소|나무 나물 네모|가수 감사 간식|학교 한국 휴가|사진 시장 시작|운동 온도 아들|친구 축구 치과|바다 반도 배달|전화 지하 조화|모자 먼지 만족|구름 거리 그림|생선 선수 세수|아기 얼굴 연극|도마 대문 도망|회사 한숨 학생|바지 반지 부자|기차 고추 김치|포도 파도 판다|우유 아이 영어|머리 마루 미래|지갑 지구 조개|노래 나라 노력|수박 신발 선배|의자 여자 안주|호박 행복 후배|고민 거미 구멍'.split('|');
 pick(C,'mode',['free','quiz'],'free');pick(C,'cat',['모두',...LIARCAT],'모두');if(!C.score||typeof C.score!=='object'||Array.isArray(C.score))C.score={};
+const MORE={음식:'카레|우동|잡채|식혜|불고기|갈비탕|삼계탕|도시락|군만두|된장찌개|부대찌개|비빔국수|잔치국수|해물파전|양념치킨|감자튀김|참치김밥',동물:'여우|사자|참새|수달|북극곰|얼룩말|너구리|비둘기|갈매기|앵무새|도마뱀|무당벌레|사슴벌레|카멜레온|오랑우탄|청개구리|딱따구리',장소:'은행|공원|서점|약국|식당|수족관|미술관|우체국|경찰서|소방서|기차역|문방구|고속도로|전통시장|대형마트|키즈카페|횡단보도',직업:'작가|기자|교수|목사|건축가|과학자|승무원|번역가|사회자|영화감독|국회의원|패션모델|만화작가',물건:'연필|책상|의자|수첩|계산기|온도계|돋보기|색연필|물티슈|손목시계|고무장갑|빨래집게|이쑤시개|두루마리',운동:'검도|사격|컬링|철봉|달리기|턱걸이|스쿼트|에어로빅|필라테스|스노보드|암벽등반|멀리뛰기|이어달리기',성경:'마태|누가|라헬|이사야|에스겔|디모데|리브가|갈릴리|여리고|겨자씨|예레미야|느헤미야|예루살렘|베들레헴|가브리엘|세례요한'};
+const LENS=['모두',2,3,4];pick(C,'len',LENS,2);
+const ofLen=(c,l)=>[...WORDS[c],...MORE[c].split('|')].filter(w=>w.length===l&&!w.includes(' '));
+// two letters have their own list; longer ones start from a real word, so every puzzle has at least one answer
+const FREE={2:PAIRS.map(p=>p.split(' '))};
+for(const l of [3,4]){const m={};for(const c of LIARCAT)if(c!=='성경')for(const w of ofLen(c,l)){const k=cho(w);(m[k]=m[k]||[]).push(w)};FREE[l]=Object.values(m)}
 let cq=null,cOpen=false;const ORG='#ffe2c4';
-function choNew(){cOpen=false;if(C.mode==='free'){const w=deal('cf',PAIRS).split(' ');cq={top:'이 초성으로 된 단어를 외쳐요',q:cho(w[0]),a:'예를 들면 '+w.join(', ')}}
-  else{const c=C.cat==='모두'?LIARCAT[rand(LIARCAT.length)]:C.cat,w=deal('c'+c,WORDS[c]);cq={top:c==='성경'?'성경에 나와요':c,q:cho(w),a:'정답: '+w}}}
+function choNew(){cOpen=false;const l=C.len==='모두'?2+rand(3):C.len,n=['두','세','네'][l-2]+' 글자';
+  if(C.mode==='free'){const w=deal('cf'+l,FREE[l]);cq={top:n+' 단어를 외쳐요',q:cho(w[0]),a:'예를 들면 '+w.slice(0,3).join(', ')}}
+  else{const c=C.cat==='모두'?LIARCAT[rand(LIARCAT.length)]:C.cat,w=deal('c'+c+l,ofLen(c,l));cq={top:`${c==='성경'?'성경에 나와요':c}, ${n}`,q:cho(w),a:'정답: '+w}}}
 function choDraw(){
   if(!cq)choNew();const free=C.mode==='free',ns=[...new Set(names())].slice(0,12);
-  stage('cStage',cq.top,[...cq.q].join(cq.q.length>5?'':' '),cOpen?cq.a:free?'먼저 외친 사람이 이겨요':'무엇일까요?',ORG,cq.q.length>4?'':'huge');
+  stage('cStage',cq.top,[...cq.q].join(cq.q.length>3?'':' '),cOpen?cq.a:free?'먼저 외친 사람이 이겨요':'무엇일까요?',ORG,cq.q.length>3?'four':'huge');
   acts('cActs',...(cOpen?[]:[['show',free?'예시 보기':'정답 보기']]),['next','다음 초성',1]);
   $('cWho').innerHTML=ns.map(n=>`<button data-k="${esc(n)}">${esc(n)} <b>${C.score[n]||0}</b></button>`).join('');
   $('cHint').textContent=ns.length?'맞힌 사람의 이름을 누르면 1점이 올라가요.':'아래에 이름을 적으면 점수를 셀 수 있어요.';
-  chips('cMode',[['free','아무 단어나 외치기'],['quiz','정답 맞히기']],C.mode);$('cCatBox').hidden=free;chips('cCat',['모두',...LIARCAT].map(k=>[k,k]),C.cat);
+  chips('cMode',[['free','아무 단어나 외치기'],['quiz','정답 맞히기']],C.mode);chips('cLen',[['모두','모두'],[2,'두 글자'],[3,'세 글자'],[4,'네 글자']],C.len);$('cCatBox').hidden=free;chips('cCat',['모두',...LIARCAT].map(k=>[k,k]),C.cat);
 }
 press('cActs',{show(){cOpen=true;choDraw()},next(){choNew();choDraw()}});
 choose('cWho',k=>{C.score[k]=(C.score[k]||0)+1;save();confetti('#ffb06b',$('cStage'));navigator.vibrate?.(40);toast(`${k} 님 1점! ${cq.a}`);choNew();choDraw()});
-choose('cMode',k=>{C.mode=k;save();choNew();choDraw()});choose('cCat',k=>{C.cat=k;save();choNew();choDraw()});
+choose('cLen',k=>{C.len=k==='모두'?k:+k;save();choNew();choDraw()});choose('cMode',k=>{C.mode=k;save();choNew();choDraw()});choose('cCat',k=>{C.cat=k;save();choNew();choDraw()});
 $('cReset').onclick=()=>{C.score={};save();choDraw()};
 
 page(history.state?.g);
@@ -1041,7 +1050,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('iText').textCon
 addEventListener('appinstalled',()=>$('install').hidden=true);
 
 /* Change APP_VERSION with every update: an open app compares it with the copy on the server. */
-var APP_VERSION = '2026.12.22-6';
+var APP_VERSION = '2026.12.22-7';
 $('ver').textContent='버전 '+APP_VERSION;
 let checked=0;
 async function checkUpdate(){
