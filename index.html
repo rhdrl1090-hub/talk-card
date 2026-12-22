@@ -2,14 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>대화 카드</title>
+<title>아이스브레이킹</title>
 <meta name="description" content="카드를 뒤집어 질문을 뽑고 서로의 이야기를 나누는 소그룹 대화 앱">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2f57c4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1a2a5e" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="대화 카드">
+<meta name="apple-mobile-web-app-title" content="아이스브레이킹">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -105,7 +105,7 @@ textarea{min-height:110px;resize:vertical;display:block}
 </head>
 <body>
 <div class="wrap">
-  <header><h1>대화 카드</h1><p id="left"></p></header>
+  <header><h1>아이스브레이킹</h1><p id="left"></p></header>
   <nav id="nav" aria-label="놀이 고르기"><button data-p="card">카드</button><button data-p="wheel">룰렛</button><button data-p="bingo">빙고</button></nav>
 </div>
 <div id="p-card"><div class="wrap">
@@ -652,7 +652,7 @@ async function send(data,done){
   catch(e){if(e.name!=='AbortError')toast('보내지 못했어요. 다시 눌러 주세요.')}
 }
 $('send').onclick=()=>{const q=current();if(q)send({text:q},'질문을 복사했어요.')};
-$('tell').onclick=()=>send({title:'대화 카드',text:'질문 카드, 룰렛, 빙고로 이야기를 나누는 모임 앱이에요.',url:location.href.split(/[?#]/)[0]},'앱 주소를 복사했어요.');
+$('tell').onclick=()=>send({title:'아이스브레이킹',text:'질문 카드, 룰렛, 빙고로 이야기를 나누는 모임 앱이에요.',url:location.href.split(/[?#]/)[0]},'앱 주소를 복사했어요.');
 
 const chip=(k,t,n,on,col)=>`<button data-k="${k}" aria-pressed="${on}" style="--c:${col}">${t}${n===''?'':`<small>${n}</small>`}</button>`;
 function settings(){
@@ -844,7 +844,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('iText').textCon
 addEventListener('appinstalled',()=>$('install').hidden=true);
 
 /* Change APP_VERSION with every update: an open app compares it with the copy on the server. */
-var APP_VERSION = '2026.12.22-4';
+var APP_VERSION = '2026.12.22-5';
 $('ver').textContent='버전 '+APP_VERSION;
 let checked=0;
 async function checkUpdate(){

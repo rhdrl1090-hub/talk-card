@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "대화 카드",
-  "short_name": "대화 카드",
-  "description": "카드를 뒤집어 질문을 뽑고 서로의 이야기를 나누는 앱",
+  "name": "아이스브레이킹",
+  "short_name": "아이스브레이킹",
+  "description": "질문 카드, 룰렛, 빙고로 서로 가까워지는 모임 앱",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
