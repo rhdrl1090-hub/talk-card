@@ -66,6 +66,9 @@ footer{padding:1px 0 calc(40px + env(safe-area-inset-bottom,0px))}
 #board{display:grid;gap:5px;width:min(100%,460px);margin:auto}
 #board button{aspect-ratio:1;min-height:0;padding:3px;border-radius:14px;background:#fff;color:#252244;line-height:1.3;font-size:clamp(14px,4vw,17px);display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
 #board.s3 button{font-size:clamp(17px,5vw,21px)}#board.s5 button{font-size:clamp(13px,3.4vw,16px);border-radius:11px}
+#board button{flex-direction:column;gap:3px;aspect-ratio:.86}#board.s3 button{aspect-ratio:1}#board.s5 button{aspect-ratio:.74}
+#board small{font-size:13px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;border-radius:9px;padding:1px 7px;flex:none}
+#board.s3 small{font-size:15px}#board.s5 small{font-size:12px;padding:0 4px}
 #board button.on{background:#ff9fb2}#board button.line{background:var(--sun)}
 #board button.blank{background:#ffffff40;color:#fff}
 dialog{width:min(420px,calc(100vw - 32px));border:0;border-radius:26px;padding:22px;background:var(--paper);color:var(--ink)}
@@ -166,7 +169,7 @@ textarea{min-height:110px;resize:vertical;display:block}
   </div>
   <div class="sheet"><div class="wrap">
     <section><h2>무엇을 정할까요?</h2><div class="chips" id="presets" role="group" aria-label="목록 고르기"></div>
-      <label class="sub" for="items" style="display:block;margin:14px 0 6px">한 줄에 하나씩 적어 주세요. 20개까지 넣을 수 있어요.</label><textarea id="items"></textarea>
+      <label class="sub" id="itemsLabel" for="items" style="display:block;margin:14px 0 6px"></label><textarea id="items"></textarea>
       <label class="sw"><input type="checkbox" id="once">한 번 나온 것은 빼고 돌리기</label></section>
     <section id="goneBox" hidden><h2>나온 순서</h2><ol id="gone"></ol><div class="row"><button id="refill">모두 다시 넣기</button></div></section>
   </div></div>
@@ -705,7 +708,7 @@ function page(p){
   if(!$('p-'+p))p='card';S.page=p;save();for(const k of ['card','wheel','bingo'])$('p-'+k).hidden=k!==p;$('left').hidden=p!=='card';
   $('nav').querySelectorAll('button').forEach(b=>b.dataset.p===p?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
 }
-$('nav').onclick=e=>{const b=e.target.closest('button');if(b){page(b.dataset.p);if(b.dataset.p==='wheel')wheelDraw();scrollTo(0,0)}};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b){page(b.dataset.p);if(b.dataset.p==='wheel'){wheelSync();wheelDraw()}scrollTo(0,0)}};
 const rand=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -717,9 +720,13 @@ const W=S.wheel, PRE={
   '숫자 1~10':'1\n2\n3\n4\n5\n6\n7\n8\n9\n10'};
 if(typeof W.text!=='string'){W.text=PRE['저녁 메뉴'];W.list='저녁 메뉴'}
 if(!Array.isArray(W.gone))W.gone=[];W.once=!!W.once;if(typeof W.own!=='string')W.own='';
+if(!W.edits||typeof W.edits!=='object')W.edits={};
+const PEOPLE='함께하는 사람',OWN='내가 정하는 미션';
+if(W.list!==PEOPLE&&!PRE[W.list])W.list=OWN;
+const textOf=k=>k===PEOPLE?names().join('\n'):k===OWN?W.own:typeof W.edits[k]==='string'&&W.edits[k].trim()?W.edits[k]:PRE[k];
 const PAL=['#ffd23f','#ff9fb2','#8edb9e','#9cc9ff','#ffb06b','#cdb4f5','#a5e0d6'];
 let turnAt=0,spinning=false;
-const items=()=>W.text.split('\n').map(s=>s.trim().slice(0,30)).filter(Boolean).slice(0,20);
+const items=()=>W.text.split(W.list===PEOPLE?/[,\n]/:'\n').map(s=>s.trim().slice(0,30)).filter(Boolean).slice(0,20);
 // entries still on the wheel; the same word may appear twice, so remove one per result
 const live=()=>{const a=items();if(W.once)for(const g of W.gone){const i=a.indexOf(g);if(i>=0)a.splice(i,1)}return a};
 const esc=s=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
@@ -731,19 +738,24 @@ function wheelDraw(){
     return (n===1?`<circle r="106" fill="${c}"/>`:`<path d="M0 0L${at(i*seg)}A106 106 0 ${seg>180?1:0} 1 ${at((i+1)*seg)}Z" fill="${c}" stroke="#fff" stroke-width="2"/>`)+
       `<text transform="rotate(${(i+.5)*seg-90})" x="87" text-anchor="end" dominant-baseline="central" font-size="${fs.toFixed(1)}" fill="${INK}" font-family="inherit">${esc(s)}</text>`}).join('');
   $('disc').setAttribute('transform',`rotate(${turnAt})`);
-  $('wleft').textContent=W.once&&W.gone.length?`남은 것 ${n}개`:`모두 ${n}개 중에서 골라요`;
+  $('wleft').textContent=!items().length?(W.list===PEOPLE?'아래에 이름을 적으면 룰렛이 만들어져요.':'아래에 내용을 적으면 룰렛이 만들어져요.'):W.once&&W.gone.length?`남은 것 ${n}개`:`모두 ${n}개 중에서 골라요`;
   $('goneBox').hidden=!W.once||!W.gone.length;$('gone').innerHTML=W.gone.map(g=>`<li>${esc(g)}</li>`).join('');
 }
 function wheelForm(){
-  const own=W.own?['내 목록']:[];
-  $('presets').innerHTML=['함께하는 사람',...own,...Object.keys(PRE)].map(k=>chip(k,k,'',W.list===k,'#ffd23f')).join('');$('once').checked=W.once;
+  $('presets').innerHTML=[PEOPLE,OWN,...Object.keys(PRE)].map(k=>chip(k,k,'',W.list===k,'#ffd23f')).join('');$('once').checked=W.once;
+  $('itemsLabel').textContent=(W.list===PEOPLE?'함께하는 사람의 이름을':W.list===OWN?'원하는 미션을':'')+' 한 줄에 하나씩 적어 주세요. 20개까지 넣을 수 있어요.';
+  $('items').placeholder=W.list===PEOPLE?'지은\n민수\n하영':W.list===OWN?'커피 사기\n다음 모임 장소 정하기\n3분 동안 존댓말 쓰기':'';
   if(document.activeElement!==$('items'))$('items').value=W.text;
 }
 const wheelReset=()=>{W.gone=[];turnAt=0;$('wres').textContent='';save();wheelForm();wheelDraw()};
-$('presets').onclick=e=>{const b=e.target.closest('button');if(!b||spinning)return;const k=b.dataset.k;
-  if(k==='함께하는 사람'){const ns=names();if(!ns.length)return toast('카드 탭의 "함께하는 사람"에 이름을 먼저 적어 주세요.');W.text=ns.join('\n')}else W.text=k==='내 목록'?W.own:PRE[k];
-  W.list=k;wheelReset()};
-$('items').oninput=e=>{if(spinning)return;W.text=W.own=e.target.value;W.list='내 목록';wheelReset()};
+// names may have been changed on the card tab since the wheel was last seen
+const wheelSync=()=>{if(W.list===PEOPLE&&names().join('\n')!==items().join('\n')){W.text=textOf(PEOPLE);wheelReset()}};
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b||spinning)return;
+  W.list=b.dataset.k;W.text=textOf(W.list);$('items').blur();wheelReset();
+  if(!items().length){$('items').focus({preventScroll:true});$('items').scrollIntoView({block:'center',behavior:still?'auto':'smooth'})}};
+$('items').oninput=e=>{if(spinning)return;const v=W.text=e.target.value;
+  if(W.list===PEOPLE){S.names=v.split(/[,\n]/).map(s=>s.trim()).filter(Boolean).join(', ');S.turn=0;$('names').value=S.names}else if(W.list===OWN)W.own=v;else W.edits[W.list]=v;
+  wheelReset()};
 $('once').onchange=e=>{W.once=e.target.checked;wheelReset()};$('refill').onclick=()=>{if(!spinning)wheelReset()};
 async function spin(){
   if(spinning)return;const a=live(),n=a.length;
@@ -760,7 +772,7 @@ async function spin(){
   }finally{spinning=false;$('spin').disabled=false;$('items').readOnly=false;$('once').disabled=false}
 }
 $('spin').onclick=$('wheel').onclick=spin;
-wheelForm();wheelDraw();
+wheelSync();wheelForm();wheelDraw();
 
 /* bingo */
 const B=S.bingo, FIND=`올해 이사했다|안경을 썼다|왼손을 쓴다|외동이다|막내다|첫째다|아침형 인간이다|커피를 안 마신다|매운 걸 잘 먹는다|민트초코 좋아한다|고양이를 키워 봤다|강아지를 키워 봤다|혼자 여행을 해 봤다|비행기를 올해 탔다|제주도에 5번 넘게 갔다|외국에서 살아 봤다|악기를 다룰 줄 안다|노래방 18번이 있다|피아노를 배웠다|태권도를 배웠다|수영을 할 줄 안다|자전거로 출근해 봤다|운전을 자주 한다|요리를 좋아한다|라면에 계란을 안 넣는다|탕수육은 찍먹이다|오늘 아침을 먹었다|어제 7시간 넘게 잤다|요즘 운동을 한다|마라톤에 나가 봤다|이직해 봤다|야근을 이번 주에 했다|재택근무 해 봤다|월요일을 좋아한다|알바를 3개 넘게 했다|반장을 해 봤다|개근상을 받아 봤다|전학을 가 봤다|기숙사에 살아 봤다|동아리 회장이었다|최근에 울었다|최근에 책을 다 읽었다|일기를 쓴다|올해 새 취미가 생겼다|드라마를 정주행 중이다|영화관에 최근 갔다|콘서트에 가 봤다|유명인을 만나 봤다|방송에 나와 봤다|상금을 받아 봤다|헌혈을 해 봤다|깁스를 해 봤다|머리를 탈색해 봤다|동명이인이 있다|별명이 있다|MBTI가 I다|MBTI가 J다|생일이 겨울이다|나와 생일 달이 같다|나와 고향이 같다|나와 신발 크기가 같다|나와 좋아하는 색이 같다|휴대폰 알림이 쌓여 있다|배터리가 50% 아래다|사진이 만 장 넘게 있다|식물을 키운다|텀블러를 들고 다닌다|오늘 만 보를 걸었다|길을 잘 헤맨다|번지점프를 해 봤다`.split('|');
@@ -776,8 +788,8 @@ function lines(){
 function bingoDraw(){
   const L=lines(),won=new Set(L.flat()),free=B.mode==='free',bd=$('board');
   bd.className='s'+B.size;bd.style.gridTemplateColumns=`repeat(${B.size},minmax(0,1fr))`;
-  bd.innerHTML=B.cells.map((c,i)=>{const show=c.n&&!free?c.n:c.t,lab=c.t?c.t+(c.n?free?', 표시함':', '+c.n:''):'빈칸';
-    return `<button data-i="${i}" class="${won.has(i)?'line':c.n?'on':c.t?'':'blank'}" aria-label="${esc(lab)}">${show?esc(show):'+'}</button>`}).join('');
+  bd.innerHTML=B.cells.map((c,i)=>{const lab=c.t?c.t+(c.n?free?', 표시함':', '+c.n:''):'빈칸';
+    return `<button data-i="${i}" class="${won.has(i)?'line':c.n?'on':c.t?'':'blank'}" aria-label="${esc(lab)}"><span>${c.t?esc(c.t):'+'}</span>${c.n&&!free?`<small>${esc(c.n)}</small>`:''}</button>`}).join('');
   $('bres').textContent=L.length?`빙고 ${L.length}줄!`:free&&!B.play?(B.topic||'빈칸을 채워 주세요'):free&&B.topic?B.topic:'';
   $('bPlay').hidden=!free;$('bPlay').textContent=B.play?'칸 고치기':'시작하기';
   $('bHint').textContent=!free?'해당하는 사람을 찾으면 칸을 눌러 이름을 적어요.':B.play?'불린 단어를 눌러 표시해요.':`빈칸 ${B.cells.filter(c=>!c.t).length}개가 남았어요.`;
@@ -832,7 +844,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('iText').textCon
 addEventListener('appinstalled',()=>$('install').hidden=true);
 
 /* Change APP_VERSION with every update: an open app compares it with the copy on the server. */
-var APP_VERSION = '2026.12.22-3';
+var APP_VERSION = '2026.12.22-4';
 $('ver').textContent='버전 '+APP_VERSION;
 let checked=0;
 async function checkUpdate(){
