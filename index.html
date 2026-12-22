@@ -34,11 +34,11 @@ h1{font-size:30px;line-height:1.2}
 #deck{position:relative;width:min(90%,360px,calc(54vh*.78));min-width:min(90%,250px);aspect-ratio:.78;margin:12px auto 0;perspective:1300px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .under{position:absolute;inset:0;border-radius:26px;background:#fff;border:9px solid #fff;overflow:hidden;box-shadow:0 3px 0 #0002}
 .under:nth-child(1){transform:rotate(5deg) translate(8px,7px)}.under:nth-child(2){transform:rotate(-3.5deg) translate(-6px,5px)}
-.under::after{content:"";position:absolute;inset:0;border-radius:18px;background:#f0604d}
+.under::after{content:"";position:absolute;inset:0;border-radius:18px;background:#ffc7d3}
 #card{position:absolute;inset:0;padding:0;background:none;border-radius:26px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.9,.4,1.15);text-align:center}
 #card.up{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border-radius:26px;border:9px solid #fff;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 30px #0003}
-.back{background:#f0604d}.back svg{width:100%;height:100%;display:block}
+.back{background:#ffc7d3}.back svg{width:100%;height:100%;display:block}
 .front{transform:rotateY(180deg);background:var(--c,#ffd23f);color:#252244;display:flex;flex-direction:column;padding:16px 18px 18px}
 .top{display:flex;justify-content:space-between;font-size:15px;gap:8px}
 #pic{height:36%;margin-top:10px}#pic svg{height:100%;width:auto;max-width:100%}
@@ -107,12 +107,13 @@ textarea{min-height:110px;resize:vertical;display:block}
   <section id="install" hidden><h2 id="iTitle">앱으로 설치하기</h2><p class="sub" id="iText"></p><div class="row"><button class="main" id="iGo" hidden>설치하기</button></div></section>
   <section>
     <h2>어떤 이야기를 나눌까요?</h2>
+    <p class="sub" style="margin-bottom:10px">누른 주제의 질문만 나와요. 여러 개를 골라도 돼요.</p>
     <div class="chips" id="cats" role="group" aria-label="주제 고르기"></div>
-    <div class="row" style="margin-top:4px"><button class="quiet" id="allOn">모두 고르기</button><button class="quiet" id="allOff">모두 빼기</button></div>
   </section>
   <section>
     <h2>얼마나 깊은 질문을 할까요?</h2>
     <div class="chips" id="lvs" role="group" aria-label="깊이 고르기"></div>
+    <p class="sub" id="now" role="status" style="margin-top:14px"></p>
     <label class="sw"><input type="checkbox" id="warm">가벼운 질문부터 시작해서 점점 깊게</label>
     <div class="row"><button id="again">처음부터 다시 섞기</button></div>
   </section>
@@ -130,6 +131,7 @@ textarea{min-height:110px;resize:vertical;display:block}
     <h2>우리만의 질문 넣기</h2>
     <p class="sub">한 줄에 하나씩 적어 주세요. 여러 줄을 한꺼번에 붙여넣어도 돼요.</p>
     <textarea id="mineText" aria-label="넣을 질문" placeholder="우리 모임에서 가장 기억에 남는 날은?" style="margin-top:10px"></textarea>
+    <label class="sw"><input type="checkbox" id="only">우리만의 질문만 나오기</label>
     <div class="row"><button class="main" id="mineAdd">질문 넣기</button><button id="mineCopy">넣은 질문 복사</button><button id="tell">친구에게 알려주기</button></div>
     <p class="sub" style="margin-top:12px">넣은 질문, 하트, 이름은 이 휴대폰 안에만 저장돼요. 다른 사람에게는 보이지 않아요.</p>
   </section>
@@ -490,17 +492,38 @@ const base=[];let c0='';
 for(const l of $('questions').textContent.split('\n')){if(l[0]==='#')c0=l.slice(1).trim();else if(/^[123] /.test(l))base.push({c:c0,l:+l[0],q:l.slice(2).trim()})}
 
 /* saved only on this phone */
-let S={cats:Object.keys(CAT).filter(k=>k!=='faith'),lvs:[1,2,3],warm:true,used:[],fav:[],mine:[],names:'',turn:0};
-try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in S)if(o&&typeof o[k]===typeof S[k]&&Array.isArray(o[k])===Array.isArray(S[k]))S[k]=o[k]}catch{}
+let S={v:2,cats:[],lvs:[],warm:true,used:[],fav:[],mine:[],names:'',turn:0};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in S)if(o&&typeof o[k]===typeof S[k]&&Array.isArray(o[k])===Array.isArray(S[k]))S[k]=o[k];if(o.v!==2){S.v=2;S.cats=[];S.lvs=[]}}catch{}
 let told=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(!told){told=true;toast('이 휴대폰에 저장하지 못했어요. 시크릿 모드인지 확인해 주세요.')}}};
 const all=()=>[...base,...S.mine.map(q=>({c:'mine',l:0,q}))];
-const pool=()=>all().filter(x=>S.cats.includes(x.c)&&(!x.l||S.lvs.includes(x.l)));
-let pos=S.used.length, drawn=0, up=false, busy=false, tab='mini', timer;
+const pool=()=>all().filter(x=>(!S.cats.length||S.cats.includes(x.c))&&(!x.l||!S.lvs.length||S.lvs.includes(x.l)));
+let pos=S.used.length, drawn=0, up=false, busy=false, changed=false, tab='mini', timer;
 
 function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
-$('backArt').innerHTML=(()=>{let h='';for(let r=0;r<8;r++)for(let c=0;c<6;c++)h+=`<path transform="translate(${c*34-(r%2?20:3)} ${r*27-6})" d="M5 0H17Q22 0 22 5V10Q22 15 17 15H12L7 20V15H5Q0 15 0 10V5Q0 0 5 0Z" fill="${(r+c)%3?'#f57f6d':'#d94a38'}"/>`;
-  return h+'<path d="M40 66H116Q128 66 128 78V112Q128 124 116 124H86L66 144V124H40Q28 124 28 112V78Q28 66 40 66Z" fill="#fff"/><circle cx="62" cy="89" r="5" fill="#252244"/><circle cx="94" cy="89" r="5" fill="#252244"/><path d="M61 102Q78 118 95 102" fill="none" stroke="#252244" stroke-width="5" stroke-linecap="round"/>'})();
+$('backArt').innerHTML=(()=>{
+  const ink='#4a3347', heart='M0 4C-9 -2 -5 -9 0 -4C5 -9 9 -2 0 4Z';
+  const eyes=(x,y,d)=>[-d,d].map(e=>`<ellipse cx="${x+e}" cy="${y}" rx="2.7" ry="3.3" fill="${ink}"/><circle cx="${x+e+.9}" cy="${y-1.2}" r="1" fill="#fff"/>`).join('');
+  const blush=(x,y,d)=>[-d,d].map(e=>`<ellipse cx="${x+e}" cy="${y}" rx="4.2" ry="2.7" fill="#ff8fa3" opacity=".75"/>`).join('');
+  const smile=(x,y)=>`<path d="M${x-4} ${y}Q${x-2} ${y+3.6} ${x} ${y}Q${x+2} ${y+3.6} ${x+4} ${y}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>`;
+  let h='';
+  for(let r=0;r<9;r++)for(let c=0;c<6;c++)h+=(r+c)%2?`<path transform="translate(${c*32} ${r*24+6}) rotate(${c%2?14:-12})" d="${heart}" fill="#fff" opacity=".6"/>`:`<circle cx="${c*32}" cy="${r*24+6}" r="2.4" fill="#ffe59a"/>`;
+  // ground
+  h+='<ellipse cx="78" cy="206" rx="112" ry="34" fill="#8edb9e"/><g fill="#fff"><circle cx="16" cy="187" r="3"/><circle cx="141" cy="188" r="3"/></g><g fill="#ffd23f"><circle cx="16" cy="187" r="1.3"/><circle cx="141" cy="188" r="1.3"/></g>';
+  // bear
+  h+=`<ellipse cx="44" cy="164" rx="26" ry="30" fill="#c58a5c"/><ellipse cx="46" cy="170" rx="15" ry="19" fill="#f3d8b8"/>
+  <circle cx="24" cy="98" r="10" fill="#c58a5c"/><circle cx="64" cy="98" r="10" fill="#c58a5c"/><circle cx="24" cy="98" r="5" fill="#f0b9a0"/><circle cx="64" cy="98" r="5" fill="#f0b9a0"/>
+  <ellipse cx="44" cy="117" rx="29" ry="25" fill="#c58a5c"/><ellipse cx="44" cy="126" rx="11" ry="8.5" fill="#f3d8b8"/><ellipse cx="44" cy="122" rx="3.6" ry="2.5" fill="${ink}"/>${eyes(44,115,12)}${blush(44,124,20)}${smile(44,126)}
+  <path d="M24 143Q44 154 64 143L65 151Q44 162 23 151Z" fill="#4f7be0"/><path d="M54 150 62 148 65 166 56 167Z" fill="#4f7be0"/>`;
+  // rabbit
+  h+=`<ellipse cx="113" cy="165" rx="25" ry="29" fill="#fff"/><g fill="#fff"><ellipse cx="101" cy="80" rx="8" ry="23" transform="rotate(-9 101 80)"/><ellipse cx="124" cy="80" rx="8" ry="23" transform="rotate(12 124 80)"/></g><g fill="#ffb3c3"><ellipse cx="101" cy="82" rx="4" ry="16" transform="rotate(-9 101 82)"/><ellipse cx="124" cy="82" rx="4" ry="16" transform="rotate(12 124 82)"/></g>
+  <ellipse cx="112" cy="119" rx="28" ry="24" fill="#fff"/><path d="M109.500 122.500H114.500L112 125.500Z" fill="#f0708a"/>${eyes(112,117,12)}${blush(112,125,19)}${smile(112,126.500)}
+  <path d="M112 147C103 140 95 143 97 149S106 154 112 149C118 154 125 155 127 149S121 140 112 147Z" fill="#f0604d"/><circle cx="112" cy="148" r="3" fill="#ffd23f"/>`;
+  // chick
+  h+=`<path d="M78 142Q72 134 76 131Q78 134 78 136Q81 130 85 133Q84 138 78 142Z" fill="#ffb72b"/><ellipse cx="78" cy="166" rx="24" ry="25" fill="#ffd84d"/><ellipse cx="55" cy="170" rx="6" ry="10" fill="#ffc42e" transform="rotate(24 55 170)"/><ellipse cx="101" cy="170" rx="6" ry="10" fill="#ffc42e" transform="rotate(-24 101 170)"/><path d="M72 163H84L78 170Z" fill="#ff8a3d" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round"/>${eyes(78,159,11)}${blush(78,167,16)}<path d="M70 190V194M86 190V194" stroke="#ff8a3d" stroke-width="3.500" stroke-linecap="round"/>`;
+  // bubble
+  h+=`<path d="M30 13H126Q138 13 138 25V38Q138 50 126 50H86L78 60L70 50H30Q18 50 18 38V25Q18 13 30 13Z" fill="#fff"/><text x="78" y="36" text-anchor="middle" font-size="13" fill="${ink}" font-family="inherit">우리 이야기할까?</text>`;
+  return h+`<path transform="translate(137 14) rotate(16) scale(1.500)" d="${heart}" fill="#f0604d"/>`})();
 
 function confetti(col){
   if(still)return;const r=$('deck').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,cs=[col,'#ffd23f','#fff','#ff9fb2','#8edb9e'];
@@ -546,10 +569,10 @@ async function go(dir){
   if(busy)return;busy=true;
   try{
     if(dir<0){if(pos>0){pos--;await reveal(S.used[pos],-1)}return}
-    if(pos<S.used.length-1){pos++;await reveal(S.used[pos],1);return}
-    if(!pool().length)return toast(S.cats.length&&S.lvs.length?'이 주제에는 아직 질문이 없어요. 다른 주제도 골라 주세요.':'주제와 깊이를 하나 이상 골라 주세요.');
+    if(pos<S.used.length-1&&!changed){pos++;await reveal(S.used[pos],1);return}
+    if(!pool().length)return toast('아직 넣은 질문이 없어요. 아래에서 우리만의 질문을 먼저 넣어 주세요.');
     const q=draw();if(!q)return toast('고른 주제의 카드를 모두 봤어요. 다시 섞으면 처음부터 나와요.');
-    S.used.push(q);pos=S.used.length-1;drawn++;
+    S.used.push(q);pos=S.used.length-1;drawn++;changed=false;
     const ns=names(),who=ns.length?`${ns[S.turn++%ns.length]} 님 차례예요`:'';save();
     await reveal(q,1,who);
   }finally{busy=false;status()}
@@ -575,10 +598,12 @@ $('tell').onclick=()=>send({title:'대화 카드',text:'카드를 뒤집어 질�
 const chip=(k,t,n,on,col)=>`<button data-k="${k}" aria-pressed="${on}" style="--c:${col}">${t}${n===''?'':`<small>${n}</small>`}</button>`;
 function settings(){
   const cnt={};all().forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
-  $('cats').innerHTML=Object.entries(CAT).filter(([k])=>k!=='mine'||cnt.mine).map(([k,[t,col]])=>chip(k,t,cnt[k]||0,S.cats.includes(k),col)).join('');
-  $('lvs').innerHTML=[1,2,3].map(l=>chip(l,LV[l],'',S.lvs.includes(l),'#ffd23f')).join('');
+  $('cats').innerHTML=chip('','모두','',!S.cats.length,'#ffd23f')+Object.entries(CAT).filter(([k])=>k!=='mine'||cnt.mine).map(([k,[t,col]])=>chip(k,t,cnt[k]||0,S.cats.includes(k),col)).join('');
+  $('lvs').innerHTML=chip('','모두','',!S.lvs.length,'#ffd23f')+[1,2,3].map(l=>chip(l,LV[l],'',S.lvs.includes(l),'#ffd23f')).join('');
   $('tabs').innerHTML=chip('fav','하트',S.fav.length,tab==='fav','#ff9fb2')+Object.entries(CAT).filter(([k])=>k!=='mine'||cnt.mine).map(([k,[t,col]])=>chip(k,t,'',tab===k,col)).join('');
-  $('warm').checked=S.warm;status();
+  $('warm').checked=S.warm;$('only').checked=S.cats.length===1&&S.cats[0]==='mine';
+  const cs=S.cats.map(k=>CAT[k][0]).join(', '),ls=S.lvs.map(l=>LV[l]).join(', ');
+  $('now').textContent=$('only').checked?'지금은 우리만의 질문만 나와요.':cs||ls?`지금은 ${[cs,ls].filter(Boolean).join(' / ')} 질문만 나와요.`:'지금은 모든 질문이 나와요.';status();
 }
 function list(){
   const xs=tab==='fav'?S.fav.map(q=>({q,c:'fav'})):all().filter(x=>x.c===tab),ul=$('list');ul.textContent='';
@@ -587,7 +612,7 @@ function list(){
     b.className='q';b.textContent=x.q;b.onclick=async()=>{if(busy)return;busy=true;scrollTo({top:0,behavior:still?'auto':'smooth'});S.used=S.used.filter(q=>q!==x.q);S.used.push(x.q);pos=S.used.length-1;save();try{await reveal(x.q,1)}finally{busy=false;status()}};
     h.className='ic';h.innerHTML=HEART;h.setAttribute('aria-label','하트');h.setAttribute('aria-pressed',S.fav.includes(x.q));h.onclick=()=>like(x.q);li.append(b,h);
     if(x.c==='mine'){const d=document.createElement('button');d.className='ic';d.setAttribute('aria-label','이 질문 지우기');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-      d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.style.color='#f0604d';return toast('한 번 더 누르면 지워져요.')}S.mine=S.mine.filter(q=>q!==x.q);S.fav=S.fav.filter(q=>q!==x.q);if(!S.mine.length)tab='mini';save();settings();list()};li.append(d)}
+      d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.style.color='#f0604d';return toast('한 번 더 누르면 지워져요.')}S.mine=S.mine.filter(q=>q!==x.q);S.fav=S.fav.filter(q=>q!==x.q);if(!S.mine.length){tab='mini';S.cats=S.cats.filter(c=>c!=='mine')}save();settings();list()};li.append(d)}
     ul.append(li);
   }
   if(!xs.length)ul.innerHTML='<li class="sub" style="padding:14px 0">카드에서 하트를 누른 질문이 여기에 모여요.</li>';
@@ -595,11 +620,17 @@ function list(){
 }
 const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
 const on=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){f(b.dataset.k);save();settings()}};
-on('cats',k=>S.cats=flip(S.cats,k));on('lvs',k=>S.lvs=flip(S.lvs,+k));on('tabs',k=>{tab=k;list()});
-$('allOn').onclick=()=>{S.cats=Object.keys(CAT);save();settings()};$('allOff').onclick=()=>{S.cats=[];save();settings()};
+// picking every one of them is the same as picking none, so it falls back to "모두"
+on('cats',k=>{changed=true;S.cats=k?Object.keys(CAT).filter(c=>flip(S.cats,k).includes(c)):[]});
+on('lvs',k=>{changed=true;const l=k?flip(S.lvs,+k).sort():[];S.lvs=l.length===3?[]:l});
+$('only').onchange=e=>{
+  if(e.target.checked&&!S.mine.length){e.target.checked=false;$('mineText').focus();return toast('질문을 먼저 넣어 주세요.')}
+  changed=true;S.cats=e.target.checked?['mine']:[];save();settings();toast(e.target.checked?'이제 우리만의 질문만 나와요.':'이제 모든 질문이 나와요.');
+};
+on('tabs',k=>{tab=k;list()});
 $('warm').onchange=e=>{S.warm=e.target.checked;save()};
 $('again').onclick=async()=>{
-  if(busy)return;S.used=[];pos=0;drawn=0;S.turn=0;up=false;save();$('card').classList.remove('up');$('card').setAttribute('aria-label','카드 뒤집기');$('who').textContent='';status();
+  if(busy)return;S.used=[];pos=0;drawn=0;changed=false;S.turn=0;up=false;save();$('card').classList.remove('up');$('card').setAttribute('aria-label','카드 뒤집기');$('who').textContent='';status();
   scrollTo({top:0,behavior:still?'auto':'smooth'});toast('카드를 새로 섞었어요.');
   if(!still)document.querySelectorAll('.under').forEach((u,i)=>u.animate([{},{transform:`translateX(${i?-45:45}%) rotate(${i?-14:14}deg)`},{},{transform:`translateX(${i?45:-45}%) rotate(${i?12:-12}deg)`},{}],{duration:900,delay:350,easing:'ease-in-out'}));
 };
@@ -608,7 +639,7 @@ $('mix').onclick=()=>{const n=names();if(n.length<2)return toast('이름을 두 
 $('mineAdd').onclick=()=>{
   const have=new Set(all().map(x=>x.q)),add=[...new Set($('mineText').value.split('\n').map(s=>s.trim().slice(0,120)).filter(Boolean))].filter(q=>!have.has(q));
   if(!add.length)return toast('새로 넣을 질문을 적어 주세요.');
-  S.mine.push(...add);if(!S.cats.includes('mine'))S.cats.push('mine');tab='mine';save();settings();list();$('mineText').value='';toast(`질문 ${add.length}개를 넣었어요.`);
+  S.mine.push(...add);if(S.cats.length&&!S.cats.includes('mine'))S.cats.push('mine');changed=true;tab='mine';save();settings();list();$('mineText').value='';toast(`질문 ${add.length}개를 넣었어요.`);
 };
 $('mineCopy').onclick=async()=>{if(!S.mine.length)return toast('아직 넣은 질문이 없어요.');try{await navigator.clipboard.writeText(S.mine.join('\n'));toast(`질문 ${S.mine.length}개를 복사했어요.`)}catch{toast('복사하지 못했어요.')}};
 settings();list();
@@ -626,7 +657,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('iText').textCon
 addEventListener('appinstalled',()=>$('install').hidden=true);
 
 /* Change APP_VERSION with every update: an open app compares it with the copy on the server. */
-var APP_VERSION = '2026.12.22-1';
+var APP_VERSION = '2026.12.22-2';
 $('ver').textContent='버전 '+APP_VERSION;
 let checked=0;
 async function checkUpdate(){
