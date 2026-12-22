@@ -1,0 +1,26 @@
+{
+  "id": "./",
+  "name": "대화 카드",
+  "short_name": "대화 카드",
+  "description": "카드를 뒤집어 질문을 뽑고 서로의 이야기를 나누는 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2F57C4",
+  "theme_color": "#2F57C4",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>대화 카드</title>
+<meta name="description" content="카드를 뒤집어 질문을 뽑고 서로의 이야기를 나누는 소그룹 대화 앱">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f57c4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a2a5e" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="대화 카드">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+@font-face{font-family:"Jeju Gothic";src:local("Jeju Gothic"),local("JejuGothic"),url("JejuGothic.ttf") format("truetype");font-display:swap}
+:root{color-scheme:light dark;--table:#2f57c4;--deep:#2547a6;--ink:#252244;--paper:#fff;--soft:#646183;--field:#eef1fb;--sun:#ffd23f;--link:#2f57c4}
+@media(prefers-color-scheme:dark){:root{--table:#1a2a5e;--deep:#14214c;--paper:#20223a;--soft:#b3b3cf;--field:#2f3252;--link:#a9beff}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--table);color:#fff;font:16px/1.6 "Jeju Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:hidden;word-break:keep-all;overflow-wrap:anywhere;padding-top:env(safe-area-inset-top,0px)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;min-height:44px;border:0;border-radius:22px;padding:8px 16px;background:var(--field)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,p{margin:0;font-weight:400}
+.wrap{max-width:720px;margin:auto;padding-inline:max(18px,env(safe-area-inset-left,0px)) max(18px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:16px}
+h1{font-size:30px;line-height:1.2}
+#left{font-size:15px;color:#dde5ff}
+#who{text-align:center;min-height:30px;margin-top:4px;font-size:18px;color:var(--sun)}
+/* the deck */
+#deck{position:relative;width:min(90%,360px,calc(54vh*.78));min-width:min(90%,250px);aspect-ratio:.78;margin:12px auto 0;perspective:1300px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.under{position:absolute;inset:0;border-radius:26px;background:#fff;border:9px solid #fff;overflow:hidden;box-shadow:0 3px 0 #0002}
+.under:nth-child(1){transform:rotate(5deg) translate(8px,7px)}.under:nth-child(2){transform:rotate(-3.5deg) translate(-6px,5px)}
+.under::after{content:"";position:absolute;inset:0;border-radius:18px;background:#f0604d}
+#card{position:absolute;inset:0;padding:0;background:none;border-radius:26px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.9,.4,1.15);text-align:center}
+#card.up{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:26px;border:9px solid #fff;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 30px #0003}
+.back{background:#f0604d}.back svg{width:100%;height:100%;display:block}
+.front{transform:rotateY(180deg);background:var(--c,#ffd23f);color:#252244;display:flex;flex-direction:column;padding:16px 18px 18px}
+.top{display:flex;justify-content:space-between;font-size:15px;gap:8px}
+#pic{height:36%;margin-top:10px}#pic svg{height:100%;width:auto;max-width:100%}
+#ask{flex:1;display:flex;align-items:center;justify-content:center;font-size:clamp(21px,6.3vw,27px);line-height:1.5;text-wrap:balance}
+#ask.long{font-size:clamp(18px,5.2vw,22px)}
+.acts{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:26px}
+.acts button{background:var(--deep);color:#fff}
+.acts .round{width:52px;height:52px;border-radius:50%;padding:0;display:grid;place-items:center}
+.round svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+[aria-pressed=true] .heart{fill:#ff8fa3;stroke:#ff8fa3}
+.acts #next{background:var(--sun);color:#252244;min-height:54px;border-radius:27px;padding-inline:26px;font-size:18px}
+#tip{text-align:center;color:#dde5ff;font-size:15px;margin:14px 0 26px}
+/* settings sheet */
+#sheet{background:var(--paper);color:var(--ink);border-radius:30px 30px 0 0;padding:8px 0 calc(40px + env(safe-area-inset-bottom,0px))}
+@media(prefers-color-scheme:dark){#sheet{color:#eeeefc}}
+#sheet section{margin-top:26px}
+h2{font-size:22px;line-height:1.3;margin-bottom:10px}
+.sub{color:var(--soft);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:2px solid transparent;padding:6px 14px;min-height:44px}
+.chips button[aria-pressed=true]{background:var(--c,var(--sun));color:#252244;border-color:#25224433}
+.chips small{font-size:13px;opacity:.75;margin-left:5px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.quiet{background:none;color:var(--link);padding-inline:4px;text-decoration:underline;text-underline-offset:3px}
+label.sw{display:flex;gap:10px;align-items:center;margin-top:14px;min-height:44px;cursor:pointer}
+label.sw input{width:24px;height:24px;accent-color:#f0604d;flex:none}
+input[type=text],textarea{width:100%;background:var(--field);border:2px solid transparent;border-radius:16px;padding:10px 14px;min-height:48px}
+textarea{min-height:110px;resize:vertical;display:block}
+.main{background:#f0604d;color:#252244}
+#list{list-style:none;margin:12px 0 0;padding:0}
+#list li{display:flex;align-items:center;gap:4px;border-bottom:1px solid #8885}
+#list li>button{background:none;border-radius:10px}
+#list .q{flex:1;text-align:left;padding:10px 4px}
+#list .ic{width:44px;padding:0;flex:none;display:grid;place-items:center}
+#list .ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ver{text-align:center;color:var(--soft);font-size:14px;margin-top:34px}
+#fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:8}
+.bit{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px;border-radius:50%}
+.bit.sq{border-radius:3px;height:17px;width:10px}
+#toast,#upd{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:9;width:max-content;max-width:calc(100vw - 32px);margin:auto;background:#252244;color:#fff;border-radius:26px;padding:12px 20px;box-shadow:0 8px 28px #0005}
+#upd{display:flex;align-items:center;gap:14px;padding:8px 8px 8px 20px;z-index:7}#upd button{background:var(--sun);color:#252244}
+@media(prefers-reduced-motion:reduce){#card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>대화 카드</h1><p id="left"></p></header>
+  <p id="who" role="status"></p>
+  <div id="deck">
+    <div class="under"></div><div class="under"></div>
+    <button id="card" aria-label="카드 뒤집기">
+      <span class="face back"><svg viewBox="0 0 156 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="backArt"></svg></span>
+      <span class="face front"><span class="top"><span id="cat"></span><span id="lv"></span></span><span id="pic" aria-hidden="true"></span><span id="ask" aria-live="polite"></span></span>
+    </button>
+  </div>
+  <div class="acts">
+    <button class="round" id="prev" aria-label="이전 카드"><svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"/></svg></button>
+    <button class="round" id="fav" aria-label="마음에 드는 질문" aria-pressed="false"><svg viewBox="0 0 24 24"><path class="heart" d="M12 20C5 15 3 12 3 8.7A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.7C21 12 19 15 12 20Z"/></svg></button>
+    <button id="next">카드 뽑기</button>
+    <button class="round" id="send" aria-label="이 질문 보내기"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 3.5l4 4M5 12v7h14v-7"/></svg></button>
+  </div>
+  <p id="tip">대답하기 어려운 질문은 편하게 넘겨도 좋아요.</p>
+</div>
+
+<div id="sheet"><div class="wrap">
+  <section id="install" hidden><h2 id="iTitle">앱으로 설치하기</h2><p class="sub" id="iText"></p><div class="row"><button class="main" id="iGo" hidden>설치하기</button></div></section>
+  <section>
+    <h2>어떤 이야기를 나눌까요?</h2>
+    <div class="chips" id="cats" role="group" aria-label="주제 고르기"></div>
+    <div class="row" style="margin-top:4px"><button class="quiet" id="allOn">모두 고르기</button><button class="quiet" id="allOff">모두 빼기</button></div>
+  </section>
+  <section>
+    <h2>얼마나 깊은 질문을 할까요?</h2>
+    <div class="chips" id="lvs" role="group" aria-label="깊이 고르기"></div>
+    <label class="sw"><input type="checkbox" id="warm">가벼운 질문부터 시작해서 점점 깊게</label>
+    <div class="row"><button id="again">처음부터 다시 섞기</button></div>
+  </section>
+  <section>
+    <h2>함께하는 사람</h2>
+    <p class="sub">이름을 쉼표로 적으면 카드를 뽑을 때마다 순서대로 차례를 알려줘요. 비워 두면 차례 없이 쓸 수 있어요.</p>
+    <div class="row"><input type="text" id="names" aria-label="함께하는 사람 이름" placeholder="지은, 민수, 하영" autocomplete="off" style="flex:1 1 220px"><button id="mix">순서 섞기</button></div>
+  </section>
+  <section>
+    <h2>질문 모아 보기</h2>
+    <div class="chips" id="tabs" role="group" aria-label="볼 질문 고르기"></div>
+    <ul id="list"></ul>
+  </section>
+  <section>
+    <h2>우리만의 질문 넣기</h2>
+    <p class="sub">한 줄에 하나씩 적어 주세요. 여러 줄을 한꺼번에 붙여넣어도 돼요.</p>
+    <textarea id="mineText" aria-label="넣을 질문" placeholder="우리 모임에서 가장 기억에 남는 날은?" style="margin-top:10px"></textarea>
+    <div class="row"><button class="main" id="mineAdd">질문 넣기</button><button id="mineCopy">넣은 질문 복사</button><button id="tell">친구에게 알려주기</button></div>
+    <p class="sub" style="margin-top:12px">넣은 질문, 하트, 이름은 이 휴대폰 안에만 저장돼요. 다른 사람에게는 보이지 않아요.</p>
+  </section>
+  <p id="ver"></p>
+</div></div>
+<div id="upd" role="status" hidden><span>새 버전이 나왔어요</span><button id="updGo">새로 열기</button></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="toast" role="status" hidden></div>
+
+<!-- 질문 목록: #은 주제, 앞의 숫자는 깊이(1 가볍게, 2 조금 깊게, 3 깊게) -->
+<script type="text/plain" id="questions">
+#mini
+1 평생 한 가지 음식만 먹어야 한다면 무엇을 고를 건가요?
+1 하루 동안 투명인간이 된다면 가장 먼저 뭘 하고 싶어요?
+1 휴대폰 배경화면은 뭐예요? 고른 이유도 들려주세요.
+1 지금 가방이나 주머니에 있는 물건 중 가장 의외인 것은?
+1 아무도 안 물어봤지만 꼭 자랑하고 싶은 것 하나는?
+1 아침형 인간과 저녁형 인간 중 어느 쪽이에요?
+1 순간이동과 시간 멈추기, 하나만 가질 수 있다면?
+1 최근에 가장 크게 웃은 일은 뭐예요?
+1 남들은 잘 모르는 나만의 쓸데없는 재능이 있다면?
+1 내일 갑자기 쉬는 날이 된다면 하루를 어떻게 보낼래요?
+1 무인도에 딱 세 가지만 가져갈 수 있다면?
+1 요즘 유행 중에 도저히 이해가 안 되는 것은?
+1 나를 동물로 표현한다면 무엇에 가까울까요?
+1 가장 최근에 산 물건은 뭐예요? 만족하나요?
+1 라면을 끓일 때 절대 양보 못 하는 나만의 방식은?
+1 노래방에 가면 꼭 부르는 노래는 뭐예요?
+1 외계인에게 한국을 소개한다면 어디부터 데려갈래요?
+1 약속 시간에 일찍 가는 편인가요, 딱 맞춰 가는 편인가요?
+1 유명한 사람과 저녁을 먹을 수 있다면 누구를 고를래요?
+1 하루에 한 시간이 더 생긴다면 어디에 쓰고 싶어요?
+1 내 인생이 드라마라면 장르는 무엇일까요?
+1 지금까지 해 본 가장 엉뚱한 행동은 뭐예요?
+1 오늘 하루에 별점을 준다면 몇 점? 이유는요?
+1 옆 사람의 첫인상은 어땠어요? 지금은요?
+1 이 모임에서 나와 가장 비슷할 것 같은 사람은? 왜요?
+2 만 원으로 가장 행복해지는 나만의 방법은?
+#like
+1 비 오는 날 꼭 생각나는 음식이나 노래가 있나요?
+1 요즘 가장 많이 듣는 노래는 뭐예요?
+1 여러 번 다시 본 영화나 드라마가 있다면?
+1 사계절 중 가장 좋아하는 계절과 그 이유는?
+1 스트레스받을 때 찾게 되는 음식은 뭐예요?
+1 남에게 자신 있게 추천하는 맛집이나 카페는?
+1 산과 바다 중 하나를 고른다면? 거기서 뭘 하고 싶어요?
+1 요즘 푹 빠져 있는 것은 뭐예요?
+1 좋아하는 냄새가 있나요? 떠오르는 기억도 있나요?
+1 편의점에 가면 꼭 사는 것은?
+1 가장 좋아하는 색은 뭐예요? 옷장에도 그 색이 많나요?
+1 지금까지 간 여행지 중 다시 가고 싶은 곳은?
+1 하루 중 가장 좋아하는 시간대는 언제예요?
+1 혼자 노는 시간에는 주로 뭘 하면서 보내요?
+1 남들은 별로라는데 나는 좋아하는 것이 있다면?
+1 집에서 가장 좋아하는 자리는 어디예요?
+1 어릴 때는 싫었는데 지금은 좋아진 것은?
+2 오래 써서 정이 든 물건이 있다면 소개해 주세요.
+2 받은 선물 중 가장 기억에 남는 것은? 왜 그런가요?
+2 좋아하는 글귀나 노래 가사가 있나요? 언제 만났어요?
+2 돈이 되지 않아도 계속하고 싶은 일은 뭐예요?
+2 시간 가는 줄 모르고 몰입하게 되는 순간은 언제예요?
+2 내가 좋아하는 내 모습은 어떤 모습이에요?
+2 좋아하는 사람들의 공통점을 찾아본다면?
+2 요즘 나를 설레게 하는 것은 무엇인가요?
+3 좋아했지만 어느 순간 놓아 버린 것이 있나요? 다시 하고 싶나요?
+#kid
+1 어렸을 때 별명은 뭐였어요? 왜 그렇게 불렸나요?
+1 어릴 때 장래희망은 뭐였어요?
+1 어린 시절 가장 좋아하던 간식은?
+1 어릴 때 동네에서 하고 놀던 놀이는?
+1 푹 빠져서 보던 만화나 어린이 프로그램은?
+1 부모님께 가장 크게 혼났던 일은 뭐예요?
+1 어릴 때 진짜라고 믿었던 엉뚱한 것이 있나요?
+1 어렸을 때 꼭 갖고 싶었던 장난감은? 결국 가졌나요?
+1 어릴 때 했던 가장 큰 거짓말은 뭐예요?
+1 어린 시절 나는 얌전한 아이였나요, 말썽꾸러기였나요?
+1 어릴 때 무서워했던 것은 뭐예요?
+1 어린 시절 명절이나 생일은 어떤 모습이었어요?
+1 어릴 때 살던 동네를 소개해 주세요. 지금도 가 보나요?
+1 처음으로 용돈을 모아서 산 것은 뭐였어요?
+2 기억나는 가장 오래된 장면은 무엇인가요?
+2 어릴 때 가장 많은 시간을 함께 보낸 사람은 누구예요?
+2 어린 시절 가장 행복했던 하루를 들려주세요.
+2 어릴 때 들은 칭찬 중 지금도 기억나는 말은?
+2 어린 나와 지금의 나, 변하지 않은 점은 뭐예요?
+2 어릴 때 나에게 특별했던 장소가 있나요?
+2 다시 돌아가 하루만 살 수 있다면 몇 살로 갈래요?
+2 어린 시절 나를 가장 잘 이해해 준 어른은 누구였어요?
+3 어릴 때 말하지 못하고 혼자 삼켰던 마음이 있나요?
+3 어린 나를 만난다면 어떤 말을 해 주고 싶어요?
+3 어린 시절의 경험이 지금의 나에게 남긴 것은 뭘까요?
+3 어릴 때 꼭 듣고 싶었지만 듣지 못한 말이 있나요?
+#school
+1 학교 다닐 때 가장 좋아한 과목과 싫어한 과목은?
+1 학창 시절 급식이나 매점 메뉴 중 최고는?
+1 수업 시간에 몰래 했던 일이 있다면?
+1 학창 시절 나는 어떤 학생이었어요?
+1 수학여행이나 수련회에서 기억에 남는 일은?
+1 학교 앞에서 자주 가던 곳은 어디였어요?
+1 동아리 활동을 했나요? 가장 재미있었던 일은?
+1 학창 시절 유행 중 지금 생각하면 부끄러운 것은?
+1 시험 기간에 꼭 하던 딴짓은 뭐였어요?
+1 첫 염색이나 파마처럼 처음 해 본 일탈은?
+1 학창 시절 짝사랑했던 사람이 있었나요? 그때 이야기 좀 해 주세요.
+1 졸업 앨범 속 내 모습은 어때요? 보여 줄 수 있나요?
+1 학교 축제나 체육대회에서 맡았던 역할은?
+1 첫 아르바이트는 뭐였어요? 기억나는 손님이 있나요?
+2 기억에 남는 선생님이 있나요? 어떤 분이었어요?
+2 그 시절 가장 친했던 친구와는 지금 어떻게 지내요?
+2 학창 시절 가장 열심히 했던 일은 뭐예요?
+2 전공이나 진로는 어떻게 정하게 됐어요?
+2 다시 학생이 된다면 꼭 해 보고 싶은 것은?
+2 학창 시절 가장 뿌듯했던 순간은?
+2 입시나 시험을 준비하던 시절, 나를 버티게 한 것은?
+2 그 시절의 나에게 추천하고 싶은 책이나 노래는?
+3 학교생활이 힘들었던 때가 있었나요? 어떻게 지나왔어요?
+3 지금이라도 사과하거나 고맙다고 말하고 싶은 친구가 있나요?
+3 학창 시절에 생긴 콤플렉스가 있었나요? 지금은 어때요?
+3 그때는 전부인 줄 알았는데 지나고 보니 아니었던 것은?
+#work
+1 지금 하는 일을 초등학생에게 설명한다면?
+1 출근길이나 하루를 시작할 때 꼭 하는 일은?
+1 일하는 날 점심시간은 어떻게 보내요?
+1 일하면서 가장 황당했던 일은 뭐예요?
+1 재택근무와 사무실 근무 중 어느 쪽이 잘 맞아요?
+1 퇴근 후 나만의 피로 푸는 방법은?
+1 일터에서 가장 자주 하는 말은 뭐예요?
+1 책상 위에 꼭 있어야 하는 물건은?
+1 첫 월급을 받고 무엇을 했어요? 아직이라면 뭘 하고 싶어요?
+1 월요일 아침의 나를 한 단어로 표현한다면?
+1 일하면서 생긴 직업병이 있나요?
+1 하루만 다른 직업으로 살 수 있다면 무엇을 해 볼래요?
+2 첫 출근 날이나 첫 면접 때의 기억을 들려주세요.
+2 지금 하는 일을 선택하게 된 계기는 뭐예요?
+2 일하면서 "이 맛에 하지" 싶었던 순간은?
+2 일터에서 들은 말 중 힘이 됐던 말은?
+2 함께 일하고 싶은 사람은 어떤 사람이에요?
+2 일과 쉼의 균형은 잘 맞고 있나요?
+2 일하면서 나도 몰랐던 내 모습을 발견한 적 있나요?
+2 신입 시절의 나에게 해 주고 싶은 조언은?
+2 요즘 일하면서 가장 어려운 점은 뭐예요?
+3 그만두고 싶었던 순간이 있었나요? 무엇이 나를 붙잡았어요?
+3 일터에서 상처받은 말이나 일이 있었나요? 지금은 어때요?
+3 돈 걱정이 없다면 지금 하는 일을 계속할 건가요?
+3 나에게 일은 어떤 의미예요?
+3 남들의 속도와 비교하며 조급했던 적이 있나요?
+#family
+1 우리 가족만의 독특한 규칙이나 습관이 있나요?
+1 가족 중 나와 가장 닮은 사람은 누구예요? 어떤 점이요?
+1 가족이 해 준 음식 중 가장 그리운 메뉴는?
+1 가족 단체 채팅방의 분위기는 어때요?
+1 형제자매가 있나요? 어릴 때 뭐로 가장 많이 싸웠어요?
+1 가족과 함께한 여행이나 나들이 중 기억나는 것은?
+1 우리 집에서 나의 역할이나 캐릭터는?
+1 가족에게 자주 듣는 잔소리는 뭐예요?
+1 가족의 휴대폰 속 저장 이름을 공개한다면?
+1 반려동물을 키워 봤나요? 키운다면 어떤 동물이 좋아요?
+2 가족에게 물려받았다고 느끼는 성격이나 습관은?
+2 가족에게 고마웠지만 표현하지 못한 일이 있나요?
+2 가족이 나를 자랑스러워했던 순간은 언제였어요?
+2 나이가 들면서 가족에 대해 새롭게 이해하게 된 점은?
+2 가족에게 배운 것 중 나도 이어 가고 싶은 것은?
+2 독립했다면 가장 달라진 점은? 아직이라면 언제 하고 싶어요?
+2 할머니나 할아버지와의 추억이 있다면 들려주세요.
+2 가족과 더 가까워졌다고 느낀 계기가 있었나요?
+2 가족과 함께 꼭 해 보고 싶은 일은?
+2 피가 섞이지 않았어도 가족처럼 느껴지는 사람이 있나요?
+3 가족에게 듣고 싶은 말이 있다면 무엇인가요?
+3 가족에게 아직 하지 못한 말이 있나요?
+3 가족 때문에 힘들었던 시간이 있었나요? 나눌 수 있는 만큼만 들려주세요.
+3 우리 집의 모습 중 내 대에서는 바꾸고 싶은 것은?
+3 내가 꾸리고 싶은 가정이나 집은 어떤 모습이에요?
+3 가족에게 나는 어떤 사람으로 기억되고 싶어요?
+#me
+1 나를 세 단어로 소개한다면?
+1 사람들이 나를 처음 보면 자주 하는 오해는?
+1 내 MBTI는 뭐예요? 정말 맞는 것 같나요?
+1 나의 가장 사소한 고집은 뭐예요?
+1 쉬는 날 사람을 만나야 충전되나요, 혼자 있어야 충전되나요?
+1 나만의 징크스나 작은 의식이 있나요?
+1 계획형인가요, 즉흥형인가요? 증거를 대 보세요.
+1 내 이름의 뜻이나 이름에 얽힌 이야기가 있나요?
+2 나의 장점을 하나만 자랑한다면?
+2 고치고 싶은데 잘 안 고쳐지는 습관은?
+2 화가 나면 바로 말하는 편인가요, 참는 편인가요?
+2 내가 가장 나답다고 느끼는 순간은 언제예요?
+2 나를 움직이게 하는 말은 칭찬인가요, 조언인가요?
+2 남들이 잘 모르는 나의 의외의 모습은?
+2 절대 포기할 수 없는 나의 가치 한 가지는?
+2 요즘 새롭게 알게 된 나의 모습이 있나요?
+2 힘들 때 도움을 잘 청하는 편인가요?
+2 결정을 내릴 때 가장 중요하게 보는 것은?
+2 나는 어떤 말을 들으면 가장 기분이 좋아요?
+2 나의 성격은 자라면서 어떻게 달라졌어요?
+3 나에게 가장 엄격해지는 순간은 언제예요?
+3 다른 사람에게 보이고 싶은 나와 실제의 나는 얼마나 달라요?
+3 내가 가장 두려워하는 것은 무엇인가요?
+3 요즘 나 자신을 얼마나 좋아하고 있어요?
+3 나에게 "이제 괜찮아"라고 말해 주고 싶은 부분이 있나요?
+3 내가 어떤 사람인지 가장 잘 보여 주는 경험은?
+#past
+1 지금까지 해 본 도전 중 가장 무모했던 것은?
+1 내 인생의 흑역사를 하나만 공개한다면?
+1 지금 생각해도 웃긴 실수담이 있나요?
+1 스무 살의 나는 어떤 모습이었어요?
+1 우연히 만난 사람 중 기억에 남는 사람은?
+1 여행 중에 겪은 가장 기억나는 사건은?
+1 가장 충동적으로 내린 결정은 뭐였어요? 결과는요?
+2 내 인생의 가장 큰 전환점은 언제였어요?
+2 지금까지 가장 잘한 선택은 무엇인가요?
+2 살면서 가장 뿌듯했던 순간은 언제예요?
+2 낯선 사람에게 받은 따뜻한 친절이 있나요?
+2 실패했지만 결국 도움이 된 경험은?
+2 인생 그래프를 그린다면 가장 높은 곳은 언제예요?
+2 5년 전의 내가 지금의 나를 보면 뭐라고 할까요?
+2 한 시절을 떠올리게 하는 노래가 있나요? 어떤 시절이에요?
+2 지금의 나를 만든 사람을 한 명 꼽는다면?
+2 살면서 가장 멀리 떠나 본 경험을 들려주세요.
+2 오래 준비했던 일이 끝났을 때 어떤 기분이었어요?
+2 지난 1년 동안 내게 생긴 가장 큰 변화는?
+3 가장 힘들었던 시기를 어떻게 지나왔어요?
+3 그때 다른 선택을 했다면, 하고 가끔 생각하는 일이 있나요?
+3 누군가를 떠나보낸 경험이 있나요? 나누고 싶은 만큼 들려주세요.
+3 용서하기 어려웠던 일이 있었나요? 지금은 어떤 마음이에요?
+3 지나고 나서야 고마움을 알게 된 사람이나 일은?
+3 아팠던 경험이 다른 사람을 이해하게 해 준 적이 있나요?
+3 돌아보면 스스로를 안아 주고 싶은 순간은 언제예요?
+#people
+1 친구를 사귈 때 먼저 다가가는 편인가요?
+1 가장 오래된 친구는 누구예요? 어떻게 만났어요?
+1 연락은 자주 하는 편인가요, 드문드문하는 편인가요?
+1 함께 있으면 편한 사람의 특징은?
+1 이상형은 어렸을 때와 지금 어떻게 달라졌어요?
+1 친구에게 들은 말 중 가장 웃겼던 말은?
+1 하루 종일 같이 놀아도 안 지치는 사람은 누구예요?
+1 약속이 취소되면 아쉬운가요, 은근히 기쁜가요?
+2 사랑받고 있다고 느끼는 순간은 언제예요?
+2 좋아하는 마음을 어떻게 표현하는 편이에요?
+2 갈등이 생기면 어떻게 풀어 가는 편이에요?
+2 어른이 되고 나서 친구 사귀는 방법이 달라졌나요?
+2 사람에게 마음이 열리는 순간은 언제예요?
+2 관계에서 가장 중요하게 여기는 것은 뭐예요?
+2 닮고 싶은 사람이 있나요? 어떤 점이 그래요?
+2 최근에 누군가에게 고마웠던 일은?
+2 나는 친구들 사이에서 어떤 역할을 하는 편이에요?
+2 사랑하면서 배운 것이 있다면 무엇인가요?
+2 이 모임 사람들에게 고마웠던 순간이 있나요?
+3 멀어진 관계 중 지금도 마음에 남는 사람이 있나요?
+3 가까운 사람에게도 꺼내기 어려운 이야기는 어떤 종류예요?
+3 누군가의 말 한마디가 나를 살린 적이 있나요?
+3 외롭다고 느낄 때는 언제예요? 그럴 때 어떻게 해요?
+3 관계에서 반복되는 나의 패턴이 있다면?
+3 내가 바라는 사랑은 어떤 모습이에요?
+3 힘든 사람 곁에서 나는 어떤 친구가 되고 싶어요?
+#now
+1 요즘 하루 중 가장 기다려지는 시간은?
+1 이번 주에 있었던 좋은 일 하나는?
+1 요즘 나의 에너지는 몇 퍼센트예요?
+1 최근에 먹은 것 중 가장 맛있었던 것은?
+1 요즘 가장 자주 하는 생각은 뭐예요?
+1 지금 기분을 날씨로 표현한다면?
+1 요즘 잠은 잘 자고 있어요? 자기 전에 뭘 해요?
+1 최근에 새로 시작했거나 시작하고 싶은 것은?
+2 요즘 나를 가장 지치게 하는 것은 뭐예요?
+2 요즘 나에게 가장 힘이 되는 것은?
+2 최근에 울컥했던 순간이 있나요?
+2 요즘 가장 감사한 일 한 가지는?
+2 지금 내 삶에서 줄이고 싶은 것과 늘리고 싶은 것은?
+2 요즘 가장 많은 시간을 쓰는 일은? 마음에 드나요?
+2 최근에 나를 위해 한 일은 뭐예요?
+2 요즘 고민 중에 함께 들어 주면 좋을 것이 있나요?
+2 최근에 생각이 바뀐 것이 있다면?
+2 지금 나에게 꼭 필요한 쉼은 어떤 모습이에요?
+2 이번 달의 나에게 상을 준다면 무슨 상일까요?
+3 괜찮은 척하고 있는 일이 있나요?
+3 요즘 내려놓고 싶은 짐은 무엇인가요?
+3 지금 가장 듣고 싶은 말은 뭐예요?
+3 요즘 나를 불안하게 하는 것은 무엇인가요?
+3 최근에 혼자라고 느낀 적이 있나요? 그때 무엇이 필요했어요?
+3 이 모임이 지금의 나에게 어떤 의미예요?
+3 지금 이 시기를 나중에 어떻게 기억하고 싶어요?
+#dream
+1 복권에 당첨된다면 가장 먼저 할 일 세 가지는?
+1 한 달 동안 어디서든 살 수 있다면 어디로 갈래요?
+1 새로 배워 보고 싶은 것이 있나요?
+1 다음 휴가에는 무엇을 하고 싶어요?
+1 살고 싶은 집을 마음껏 상상해 본다면?
+1 내 가게를 연다면 어떤 가게를 하고 싶어요?
+1 죽기 전에 꼭 먹어 보거나 가 보고 싶은 곳은?
+1 할머니, 할아버지가 된 나는 뭘 하고 있을까요?
+2 올해가 가기 전에 꼭 하고 싶은 일은?
+2 10년 뒤 평범한 하루를 상상해 본다면?
+2 언젠가 해 보고 싶지만 미루고 있는 일은?
+2 실패하지 않는다는 보장이 있다면 무엇을 해 볼래요?
+2 요즘 새로 세운 목표가 있나요? 왜 그 목표예요?
+2 30대나 40대에는 어떤 모습이고 싶어요?
+2 나이 들어서도 잃고 싶지 않은 것은 뭐예요?
+2 내 이름으로 책을 쓴다면 제목은 무엇일까요?
+2 꿈이 바뀐 적이 있나요? 어떻게 바뀌었어요?
+2 지금보다 용기가 두 배라면 무엇을 하고 싶어요?
+2 이 모임에서 함께 해 보고 싶은 일은?
+2 내게 '성공한 삶'은 어떤 모습이에요?
+3 1년밖에 살 수 없다면 지금과 무엇이 달라질까요?
+3 미래를 생각할 때 가장 걱정되는 것은 뭐예요?
+3 사람들에게 어떤 사람으로 기억되고 싶어요?
+3 포기했지만 아직 마음에 남아 있는 꿈이 있나요?
+3 미래의 나에게 한마디를 남긴다면?
+3 내 삶에서 꼭 지키고 싶은 세 가지는 무엇인가요?
+#faith
+1 처음 교회에 간 날을 기억하나요? 어땠어요?
+1 가장 좋아하는 찬양은 뭐예요?
+1 성경 인물 중 한 명을 만난다면 누구를 만나고 싶어요?
+1 성경 인물 중 나와 가장 닮은 사람은?
+1 수련회나 교회 행사에서 가장 재미있었던 기억은?
+1 기도가 가장 잘 되는 시간이나 장소가 있나요?
+2 힘들 때 붙잡는 말씀이 있나요?
+2 하나님이 가깝게 느껴졌던 순간은 언제였어요?
+2 요즘 가장 자주 하는 기도는 뭐예요?
+2 최근에 응답받았다고 느낀 기도가 있나요?
+2 나의 믿음에 영향을 준 사람은 누구예요?
+2 요즘 말씀을 읽거나 들으면서 마음에 남은 것은?
+2 일터나 일상에서 믿음을 지키기 어려운 순간은?
+2 믿음을 갖고 나서 달라진 점이 있다면?
+2 요즘 나의 신앙을 계절로 표현한다면?
+2 하나님을 한 단어로 표현한다면? 왜 그 단어예요?
+2 이 모임에서 받은 위로나 은혜가 있다면?
+2 신앙생활에서 새롭게 해 보고 싶은 것은?
+3 하나님께 솔직하게 묻고 싶은 질문이 있나요?
+3 믿음이 흔들렸던 때가 있었나요? 지금은 어때요?
+3 기다림이 길었던 기도가 있나요? 그 시간은 어땠어요?
+3 하나님께 맡기기 가장 어려운 것은 무엇인가요?
+3 내가 생각하는 은혜는 어떤 모습이에요?
+3 지금 함께 기도해 주면 좋을 일이 있나요?
+3 하나님이 지금 나에게 뭐라고 말씀하실 것 같아요?
+3 믿음 안에서 어떤 사람으로 자라 가고 싶어요?
+</script>
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches, wait=t=>new Promise(r=>setTimeout(r,t));
+const INK='#252244';
+// name, card colour, little picture on a 100 x 80 stage
+const CAT={
+mini:['가벼운 질문','#ffd23f','<path d="M18 10H82Q92 10 92 20V50Q92 60 82 60H52L36 76V60H18Q8 60 8 50V20Q8 10 18 10Z" fill="#fff"/><circle cx="36" cy="30" r="4.5" fill="#252244"/><circle cx="64" cy="30" r="4.5" fill="#252244"/><path d="M36 41Q50 55 64 41" fill="none" stroke="#252244" stroke-width="4.5" stroke-linecap="round"/>'],
+like:['좋아하는 것','#ff9fb2','<path d="M34 40 50 78 66 40Z" fill="#e0a05c"/><path d="M40 54 60 44M45 66 63 52" stroke="#b97a3c" stroke-width="2.5"/><circle cx="38" cy="33" r="14" fill="#fff"/><circle cx="62" cy="33" r="14" fill="#fff3b8"/><circle cx="50" cy="20" r="15" fill="#e5476b"/><circle cx="45" cy="15" r="3.5" fill="#ffb9c8"/>'],
+kid:['어린 시절','#8edb9e','<path d="M50 34V78" stroke="#8a5a3c" stroke-width="5" stroke-linecap="round"/><path d="M50 34V4Q74 6 72 24Z" fill="#f0604d"/><path d="M50 34H80Q78 58 60 56Z" fill="#ffd23f"/><path d="M50 34V64Q26 62 28 44Z" fill="#2f57c4"/><path d="M50 34H20Q22 10 40 12Z" fill="#fff"/><circle cx="50" cy="34" r="5" fill="#252244"/>'],
+school:['학창 시절','#ffb06b','<path d="M8 16Q30 8 50 18V72Q30 62 8 70Z" fill="#fff"/><path d="M92 16Q70 8 50 18V72Q70 62 92 70Z" fill="#fdeedd"/><path d="M17 28Q30 24 41 29M17 40Q30 36 41 41M17 52Q30 48 41 53" fill="none" stroke="#9aa4c8" stroke-width="3" stroke-linecap="round"/><path d="M60 58 80 22 88 27 68 62 58 68Z" fill="#2f57c4"/><path d="M80 22 84 15 92 20 88 27Z" fill="#f0604d"/>'],
+work:['직장 이야기','#9cc9ff','<path d="M20 26H68V56Q68 74 50 74H38Q20 74 20 56Z" fill="#fff"/><path d="M68 34H76Q86 34 86 45T74 57H67" fill="none" stroke="#fff" stroke-width="7"/><path d="M20 26H68V34H20Z" fill="#8a5a3c"/><path d="M34 18Q28 12 34 4M48 18Q42 12 48 4" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M44 64C30 54 34 44 44 50C54 44 58 54 44 64Z" fill="#f0604d"/>'],
+family:['가족','#ffc9a3','<path d="M22 38H78V76H22Z" fill="#fff"/><path d="M12 42 50 8 88 42Z" fill="#e5533f"/><path d="M68 12H77V32L68 24Z" fill="#a8392a"/><path d="M43 76V56Q50 46 57 56V76Z" fill="#8a5a3c"/><rect x="28" y="48" width="10" height="11" fill="#ffd23f"/><rect x="62" y="48" width="10" height="11" fill="#ffd23f"/>'],
+me:['나라는 사람','#cdb4f5','<circle cx="50" cy="34" r="29" fill="#fff"/><circle cx="50" cy="34" r="23" fill="#dff0ff"/><path d="M46 62H54V78H46Z" fill="#7a55c4"/><circle cx="50" cy="29" r="10" fill="#ffc9a3"/><path d="M39 28Q40 16 50 16T61 28Q54 25 50 22Q46 26 39 28Z" fill="#252244"/><path d="M33 50Q38 41 50 41T67 50Q60 57 50 57T33 50Z" fill="#f0604d"/>'],
+past:['지나온 길','#a5e0d6','<path d="M0 80Q20 46 48 56T100 40V80Z" fill="#4fae9c"/><path d="M30 80Q58 66 46 56T70 42" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M70 42V10" stroke="#8a5a3c" stroke-width="4" stroke-linecap="round"/><path d="M70 10 92 18 70 27Z" fill="#f0604d"/><circle cx="22" cy="20" r="11" fill="#ffd23f"/>'],
+people:['사람과 사랑','#ff8a7a','<path d="M34 72C2 48 10 20 28 24Q34 26 36 32Q40 24 48 25C66 28 62 54 34 72Z" fill="#fff"/><path d="M64 60C42 42 48 18 61 21Q66 22 67 28Q71 20 78 22C94 26 88 48 64 60Z" fill="#ffd23f"/>'],
+now:['요즘 마음','#b9e2ff','<circle cx="64" cy="28" r="18" fill="#ffd23f"/><path d="M64 2V6M88 28H92M82 10 85 7M82 46 85 49" stroke="#ffb01f" stroke-width="4" stroke-linecap="round"/><path d="M24 66Q8 66 8 52T24 39Q28 24 43 26T60 42Q76 40 76 54T62 66Z" fill="#fff"/><path d="M30 76V72M44 78V72M58 76V72" stroke="#2f57c4" stroke-width="4" stroke-linecap="round"/>'],
+dream:['앞으로의 꿈','#f6a6e0','<path d="M50 4Q70 20 64 52H36Q30 20 50 4Z" fill="#fff"/><circle cx="50" cy="28" r="7.5" fill="#2f57c4"/><path d="M36 38 22 58 37 53ZM64 38 78 58 63 53Z" fill="#e5476b"/><path d="M42 54H58L50 78Z" fill="#ffd23f"/><circle cx="16" cy="18" r="3" fill="#fff"/><circle cx="86" cy="26" r="3.5" fill="#fff"/><circle cx="82" cy="8" r="2" fill="#fff"/>'],
+faith:['믿음','#ffe59a','<path d="M36 40H64V76H36Z" fill="#fff"/><path d="M36 40H64V48Q58 58 54 48Q48 54 46 48Q40 52 36 47Z" fill="#f3e3c0"/><path d="M50 40V32" stroke="#252244" stroke-width="3"/><path d="M50 2Q64 18 50 33Q36 18 50 2Z" fill="#f0604d"/><path d="M50 14Q57 23 50 31Q43 23 50 14Z" fill="#ffd23f"/><path d="M22 76H78" stroke="#8a5a3c" stroke-width="6" stroke-linecap="round"/>'],
+mine:['우리 질문','#d5e86b','<path d="M20 6H66L80 20V76H20Z" fill="#fff"/><path d="M66 6V20H80Z" fill="#c7cfe8"/><path d="M41 32Q41 23 50 23T59 32Q59 38 50 42V48" fill="none" stroke="#f0604d" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="60" r="4" fill="#f0604d"/>']};
+const LV=['','가볍게','조금 깊게','깊게'], KEY='talk-cards-v1';
+const base=[];let c0='';
+for(const l of $('questions').textContent.split('\n')){if(l[0]==='#')c0=l.slice(1).trim();else if(/^[123] /.test(l))base.push({c:c0,l:+l[0],q:l.slice(2).trim()})}
+
+/* saved only on this phone */
+let S={cats:Object.keys(CAT).filter(k=>k!=='faith'),lvs:[1,2,3],warm:true,used:[],fav:[],mine:[],names:'',turn:0};
+try{const o=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in S)if(o&&typeof o[k]===typeof S[k]&&Array.isArray(o[k])===Array.isArray(S[k]))S[k]=o[k]}catch{}
+let told=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{if(!told){told=true;toast('이 휴대폰에 저장하지 못했어요. 시크릿 모드인지 확인해 주세요.')}}};
+const all=()=>[...base,...S.mine.map(q=>({c:'mine',l:0,q}))];
+const pool=()=>all().filter(x=>S.cats.includes(x.c)&&(!x.l||S.lvs.includes(x.l)));
+let pos=S.used.length, drawn=0, up=false, busy=false, tab='mini', timer;
+
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3000)}
+$('backArt').innerHTML=(()=>{let h='';for(let r=0;r<8;r++)for(let c=0;c<6;c++)h+=`<path transform="translate(${c*34-(r%2?20:3)} ${r*27-6})" d="M5 0H17Q22 0 22 5V10Q22 15 17 15H12L7 20V15H5Q0 15 0 10V5Q0 0 5 0Z" fill="${(r+c)%3?'#f57f6d':'#d94a38'}"/>`;
+  return h+'<path d="M40 66H116Q128 66 128 78V112Q128 124 116 124H86L66 144V124H40Q28 124 28 112V78Q28 66 40 66Z" fill="#fff"/><circle cx="62" cy="89" r="5" fill="#252244"/><circle cx="94" cy="89" r="5" fill="#252244"/><path d="M61 102Q78 118 95 102" fill="none" stroke="#252244" stroke-width="5" stroke-linecap="round"/>'})();
+
+function confetti(col){
+  if(still)return;const r=$('deck').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,cs=[col,'#ffd23f','#fff','#ff9fb2','#8edb9e'];
+  for(let i=0;i<30;i++){const b=document.createElement('div'),a=(i+Math.random())/30*Math.PI*2,d=r.width*(.62+Math.random()*.35),X=x+Math.cos(a)*d,Y=y+Math.sin(a)*d*1.1;
+    b.className='bit'+(i%2?' sq':'');b.style.background=cs[i%5];$('fx').append(b);
+    b.animate([{transform:`translate(${x}px,${y}px) scale(.2)`,opacity:1},{transform:`translate(${X}px,${Y}px) scale(1.1) rotate(${d}deg)`,opacity:1,offset:.5,easing:'ease-in'},{transform:`translate(${X}px,${Y+90}px) scale(.7) rotate(${d*3}deg)`,opacity:0}],{duration:1000+Math.random()*500,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'}).onfinish=()=>b.remove()}
+}
+const names=()=>S.names.split(/[,\n，、]/).map(s=>s.trim()).filter(Boolean);
+const current=()=>up&&pos<S.used.length?S.used[pos]:null;
+function status(){
+  const p=pool(),used=new Set(S.used),n=p.filter(x=>!used.has(x.q)).length,q=current();
+  $('left').textContent=p.length?`남은 카드 ${n}장`:'';
+  $('prev').disabled=!S.used.length||pos<=0;$('fav').disabled=$('send').disabled=!q;
+  $('fav').setAttribute('aria-pressed',!!q&&S.fav.includes(q));
+  $('next').textContent=up?'다음 카드':'카드 뽑기';
+}
+function face(q){
+  const x=all().find(x=>x.q===q)||{c:'mine',l:0,q},[n,col,art]=CAT[x.c];
+  $('deck').style.setProperty('--c',col);$('cat').textContent=n;$('lv').textContent=LV[x.l];
+  $('pic').innerHTML=`<svg viewBox="0 0 100 80">${art}</svg>`;$('ask').textContent=q;$('ask').className=q.length>42?'long':'';
+  $('card').setAttribute('aria-label',`${n}. ${q} 눌러서 다음 카드`);return col;
+}
+// slide the open card away, then turn the next one over from the deck
+async function reveal(q,dir,who){
+  const card=$('card');
+  if(up&&!still){
+    const out=card.animate([{transform:'rotateY(180deg)'},{transform:`translateX(${-dir*115}vw) rotate(${-dir*16}deg) rotateY(180deg)`}],{duration:260,easing:'ease-in',fill:'forwards'});await wait(260);
+    card.style.transition='none';card.classList.remove('up');out.cancel();card.getBoundingClientRect();card.style.transition='';
+    face(q);await wait(30);
+  }
+  const col=face(q);up=true;card.classList.add('up');$('who').textContent=who||'';status();
+  if(dir>0&&!still)setTimeout(()=>confetti(col),220)
+}
+function draw(){
+  const used=new Set(S.used);let p=pool().filter(x=>!used.has(x.q));
+  if(!p.length)return null;
+  if(S.warm){const t=drawn<5?1:drawn<12?2:3;for(const l of [t,t-1,t+1,t-2,t+2]){const s=p.filter(x=>(x.l||t)===l);if(s.length){p=s;break}}}
+  // even chance per topic, so a small topic still turns up
+  const cs=[...new Set(p.map(x=>x.c))],c=cs[Math.floor(Math.random()*cs.length)];p=p.filter(x=>x.c===c);
+  return p[Math.floor(Math.random()*p.length)].q;
+}
+async function go(dir){
+  if(busy)return;busy=true;
+  try{
+    if(dir<0){if(pos>0){pos--;await reveal(S.used[pos],-1)}return}
+    if(pos<S.used.length-1){pos++;await reveal(S.used[pos],1);return}
+    if(!pool().length)return toast(S.cats.length&&S.lvs.length?'이 주제에는 아직 질문이 없어요. 다른 주제도 골라 주세요.':'주제와 깊이를 하나 이상 골라 주세요.');
+    const q=draw();if(!q)return toast('고른 주제의 카드를 모두 봤어요. 다시 섞으면 처음부터 나와요.');
+    S.used.push(q);pos=S.used.length-1;drawn++;
+    const ns=names(),who=ns.length?`${ns[S.turn++%ns.length]} 님 차례예요`:'';save();
+    await reveal(q,1,who);
+  }finally{busy=false;status()}
+}
+let sx=null,sy=0,swiped=false;
+$('deck').addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;swiped=false});
+addEventListener('pointerup',e=>{if(sx===null)return;const d=e.clientX-sx,v=e.clientY-sy;sx=null;if(Math.abs(d)>45&&Math.abs(d)>Math.abs(v)*1.3){swiped=true;setTimeout(()=>swiped=false,60);go(d<0?1:-1)}});
+addEventListener('pointercancel',()=>sx=null);
+$('card').onclick=()=>{if(!swiped)go(1)};
+$('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+
+const HEART='<svg viewBox="0 0 24 24"><path class="heart" d="M12 20C5 15 3 12 3 8.7A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 9 1.7C21 12 19 15 12 20Z"/></svg>';
+function like(q){S.fav=S.fav.includes(q)?S.fav.filter(x=>x!==q):[...S.fav,q];save();status();list()}
+$('fav').onclick=()=>{const q=current();if(q)like(q)};
+async function send(data,done){
+  try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText([data.text,data.url].filter(Boolean).join('\n'));toast(done)}}
+  catch(e){if(e.name!=='AbortError')toast('보내지 못했어요. 다시 눌러 주세요.')}
+}
+$('send').onclick=()=>{const q=current();if(q)send({text:q},'질문을 복사했어요.')};
+$('tell').onclick=()=>send({title:'대화 카드',text:'카드를 뒤집어 질문을 뽑고 이야기를 나누는 앱이에요.',url:location.href.split(/[?#]/)[0]},'앱 주소를 복사했어요.');
+
+const chip=(k,t,n,on,col)=>`<button data-k="${k}" aria-pressed="${on}" style="--c:${col}">${t}${n===''?'':`<small>${n}</small>`}</button>`;
+function settings(){
+  const cnt={};all().forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
+  $('cats').innerHTML=Object.entries(CAT).filter(([k])=>k!=='mine'||cnt.mine).map(([k,[t,col]])=>chip(k,t,cnt[k]||0,S.cats.includes(k),col)).join('');
+  $('lvs').innerHTML=[1,2,3].map(l=>chip(l,LV[l],'',S.lvs.includes(l),'#ffd23f')).join('');
+  $('tabs').innerHTML=chip('fav','하트',S.fav.length,tab==='fav','#ff9fb2')+Object.entries(CAT).filter(([k])=>k!=='mine'||cnt.mine).map(([k,[t,col]])=>chip(k,t,'',tab===k,col)).join('');
+  $('warm').checked=S.warm;status();
+}
+function list(){
+  const xs=tab==='fav'?S.fav.map(q=>({q,c:'fav'})):all().filter(x=>x.c===tab),ul=$('list');ul.textContent='';
+  for(const x of xs){
+    const li=document.createElement('li'),b=document.createElement('button'),h=document.createElement('button');
+    b.className='q';b.textContent=x.q;b.onclick=async()=>{if(busy)return;busy=true;scrollTo({top:0,behavior:still?'auto':'smooth'});S.used=S.used.filter(q=>q!==x.q);S.used.push(x.q);pos=S.used.length-1;save();try{await reveal(x.q,1)}finally{busy=false;status()}};
+    h.className='ic';h.innerHTML=HEART;h.setAttribute('aria-label','하트');h.setAttribute('aria-pressed',S.fav.includes(x.q));h.onclick=()=>like(x.q);li.append(b,h);
+    if(x.c==='mine'){const d=document.createElement('button');d.className='ic';d.setAttribute('aria-label','이 질문 지우기');d.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+      d.onclick=()=>{if(!d.dataset.sure){d.dataset.sure=1;d.style.color='#f0604d';return toast('한 번 더 누르면 지워져요.')}S.mine=S.mine.filter(q=>q!==x.q);S.fav=S.fav.filter(q=>q!==x.q);if(!S.mine.length)tab='mini';save();settings();list()};li.append(d)}
+    ul.append(li);
+  }
+  if(!xs.length)ul.innerHTML='<li class="sub" style="padding:14px 0">카드에서 하트를 누른 질문이 여기에 모여요.</li>';
+  const f=$('tabs').querySelector('[data-k=fav] small');if(f)f.textContent=S.fav.length;
+}
+const flip=(a,v)=>a.includes(v)?a.filter(x=>x!==v):[...a,v];
+const on=(id,f)=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){f(b.dataset.k);save();settings()}};
+on('cats',k=>S.cats=flip(S.cats,k));on('lvs',k=>S.lvs=flip(S.lvs,+k));on('tabs',k=>{tab=k;list()});
+$('allOn').onclick=()=>{S.cats=Object.keys(CAT);save();settings()};$('allOff').onclick=()=>{S.cats=[];save();settings()};
+$('warm').onchange=e=>{S.warm=e.target.checked;save()};
+$('again').onclick=async()=>{
+  if(busy)return;S.used=[];pos=0;drawn=0;S.turn=0;up=false;save();$('card').classList.remove('up');$('card').setAttribute('aria-label','카드 뒤집기');$('who').textContent='';status();
+  scrollTo({top:0,behavior:still?'auto':'smooth'});toast('카드를 새로 섞었어요.');
+  if(!still)document.querySelectorAll('.under').forEach((u,i)=>u.animate([{},{transform:`translateX(${i?-45:45}%) rotate(${i?-14:14}deg)`},{},{transform:`translateX(${i?45:-45}%) rotate(${i?12:-12}deg)`},{}],{duration:900,delay:350,easing:'ease-in-out'}));
+};
+$('names').value=S.names;$('names').oninput=e=>{S.names=e.target.value;S.turn=0;save()};
+$('mix').onclick=()=>{const n=names();if(n.length<2)return toast('이름을 두 명 이상 적어 주세요.');for(let i=n.length-1;i;i--){const j=Math.floor(Math.random()*(i+1));[n[i],n[j]]=[n[j],n[i]]}S.names=$('names').value=n.join(', ');S.turn=0;save();toast(`${n[0]} 님부터 시작해요.`)};
+$('mineAdd').onclick=()=>{
+  const have=new Set(all().map(x=>x.q)),add=[...new Set($('mineText').value.split('\n').map(s=>s.trim().slice(0,120)).filter(Boolean))].filter(q=>!have.has(q));
+  if(!add.length)return toast('새로 넣을 질문을 적어 주세요.');
+  S.mine.push(...add);if(!S.cats.includes('mine'))S.cats.push('mine');tab='mine';save();settings();list();$('mineText').value='';toast(`질문 ${add.length}개를 넣었어요.`);
+};
+$('mineCopy').onclick=async()=>{if(!S.mine.length)return toast('아직 넣은 질문이 없어요.');try{await navigator.clipboard.writeText(S.mine.join('\n'));toast(`질문 ${S.mine.length}개를 복사했어요.`)}catch{toast('복사하지 못했어요.')}};
+settings();list();
+
+/* install guide, shown only while the page is open in a browser */
+const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
+if(!matchMedia('(display-mode:standalone)').matches&&!navigator.standalone){
+  $('install').hidden=false;
+  if(/KAKAOTALK/i.test(ua)){
+    $('iTitle').textContent='인터넷 앱에서 열면 설치할 수 있어요';$('iText').textContent='카카오톡 안에서도 카드는 쓸 수 있지만, 홈 화면에 설치하려면 인터넷 앱에서 열어 주세요.';
+    $('iGo').textContent='인터넷 앱으로 열기';$('iGo').hidden=false;$('iGo').onclick=()=>location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
+  }else $('iText').textContent=ios?'사파리 아래쪽의 공유 버튼을 누르고 "홈 화면에 추가"를 골라 주세요.':'브라우저의 점 세 개(또는 줄 세 개) 메뉴를 누르고 "홈 화면에 추가"나 "앱 설치"를 골라 주세요.';
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('iText').textContent='홈 화면에 추가하면 인터넷이 없을 때도 바로 열 수 있어요.';$('iGo').hidden=false;$('iGo').onclick=async()=>{e.prompt();await e.userChoice;$('iGo').hidden=true}});
+addEventListener('appinstalled',()=>$('install').hidden=true);
+
+/* Change APP_VERSION with every update: an open app compares it with the copy on the server. */
+var APP_VERSION = '2026.12.22-1';
+$('ver').textContent='버전 '+APP_VERSION;
+let checked=0;
+async function checkUpdate(){
+  if(!location.protocol.startsWith('http')||Date.now()-checked<60000)return;checked=Date.now();
+  try{
+    const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'}),m=r.ok&&(await r.text()).match(/var APP_VERSION = '([^']+)'/);
+    if(!m)return;
+    const fresh=m[1]===APP_VERSION;$('upd').hidden=fresh;$('ver').textContent='버전 '+APP_VERSION+(fresh?', 최신이에요':', 새 버전이 있어요');
+  }catch{}
+  navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});
+}
+$('updGo').onclick=()=>location.reload();
+addEventListener('load',checkUpdate);
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&checkUpdate());
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
